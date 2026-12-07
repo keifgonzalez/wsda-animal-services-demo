@@ -140,10 +140,10 @@
   #facility-legend p.lg-line span:last-child { min-width: 0; }
   #facility-legend .legend-note { color: var(--muted); font-size: 0.75rem; }
   #facility-strip { font-size: 14px; padding: .5rem 0; }
-  /* S9: the dashboard's Export & Preview section (CVI's Facilities export controls) and the map preview dialog, styled
+  /* The dashboard's Export & Preview section (CVI's Facilities export controls) and the map preview dialog, styled
      as on the CVI page. */
   .tip { display: inline-flex; align-items: center; justify-content: center; width: 1.05em; height: 1.05em; margin-left: 0.37em; padding: 0; border: 1px solid var(--border-input); border-radius: 50%; background: #fff; color: var(--heading); font-size: 0.85rem; line-height: 1; cursor: help; vertical-align: 0.05em; text-transform: none; letter-spacing: 0; }
-  /* A 24 px hit area around the 14 px circle, which looks as before (WCAG 2.2 AA 2.5.8). */
+  /* A 24 px hit area around the 14 px circle, which looks the same (WCAG 2.2 AA 2.5.8). */
   .tip { position: relative; }
   .tip::before { content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
   /* The 0.37em (5 px) margin keeps the 24 px hit area off the label's last letter. */
@@ -245,8 +245,7 @@
 <div class="field"><label class="ctl" for="activity-palette">Color palette</label><select id="activity-palette"></select></div>
 </div>
 </div></details>
-<!-- S12, agricultural coverage: planned, not in this release (docs/FUTURE_ENHANCEMENTS.md entry 3; developed with the
-     Emergency dashboard). The control stays grayed; nothing reads it. -->
+<!-- Agricultural coverage is not part of this release. The control stays grayed; nothing reads it. -->
 <details class="section" id="planned-coverage-fold"><summary>Coverage (planned)</summary><div class="section-body">
 <div class="field check"><label><input id="planned-coverage-on" type="checkbox" disabled> Show coverage</label>
 <p class="muted">Planned for a later update; not part of this release.</p></div>
@@ -273,7 +272,7 @@
 <p id="pc-msg" class="status err" role="alert" hidden></p></div>
 <button id="fit-wa" type="button" class="btn full"><span class="btn-icon" data-icon="crosshair" aria-hidden="true"></span>Fit to Washington</button>
 </div></details>
-<!-- S9: CVI's Facilities "Export & Preview" controls. The export is one ZIP with the branded PNG and
+<!-- CVI's Facilities "Export & Preview" controls. The export is one ZIP with the branded PNG and
      export_params.json; the PNG is drawn by the page from the facilities and CVI activity shown. -->
 <details class="section" id="export-section"><summary>Export &amp; Preview</summary><div class="section-body">
 <p class="muted">Each export is one ZIP file, handed to your browser to save (usually your Downloads folder).</p>
@@ -356,7 +355,7 @@
 
 </main>
 <footer class="foot"><p class="foot-line"><span class="agency">Washington State Department of Agriculture</span> &middot;
-  Runs entirely in this browser tab; the files you load are never uploaded. &middot; <span class="version">Version 2.9.1 (2026-11-16)</span></p>
+  Runs entirely in this browser tab; the files you load are never uploaded. &middot; <span class="version">Version 2.9.3 (2026-12-07)</span></p>
   <details class="credits"><summary>Data sources and credits</summary>
   <p>Adapted from Statistics Canada, 2021 Census Boundary Files (census divisions, cartographic), reference date 2021. This does not constitute an endorsement by Statistics Canada of this product. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener noreferrer">Open Government Licence – Canada</a>.</p></details>
   <div data-wsda-glossary></div></footer>

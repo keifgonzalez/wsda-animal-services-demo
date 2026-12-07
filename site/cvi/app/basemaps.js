@@ -7,7 +7,7 @@
  * Esri). WSDOT's Washington basemap is a public service of a Washington state agency, reviewed and cleared by WSDA for
  * its own pages; its terms (planning use only, no warranty) are kept with its credit. In a copy made with
  * shared/release.js publicCopy true, the publish: false basemaps are left out of the list, the picker and the hosts.
- * Pure functions, also loaded by tests/node/run_s3_unit_tests.js. */
+ * Pure functions, also loaded by WSDA's unit tests. */
 (function (root) {
   'use strict';
   const OFFLINE = 'offline';
@@ -165,7 +165,7 @@
 
   // CVI's .resolve_label_boundary_style for the live WA map: style "auto" | "dark" | "light"; dark: the basemap on the
   // map counts as dark. label: text color, halo: its outline (CVI's text-halo-color; "white" written as #ffffff),
-  // line: county boundary color. On a light basemap and the offline map, Auto gives the page's colors before S3.
+  // line: county boundary color. On a light basemap and the offline map, Auto gives the page's own colors.
   function contrast(labelStyle, boundaryStyle, dark) {
     const lightText = labelStyle === 'light' || (labelStyle !== 'dark' && dark);
     return {

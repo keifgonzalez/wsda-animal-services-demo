@@ -59,6 +59,19 @@ What the report holds (counts only)
     the premises detected more than once. A row with a map point but a
     blank County is counted apart: the page finds its county from the
     point, which this check cannot.
+    The figures are Washington's rows only, as the page counts them: a row
+    whose State is another state, territory or province, or (with no
+    State) whose County is not one of Washington's, or (with neither) whose
+    map point is outside the box around Washington, is counted apart,
+    "Outside Washington, not counted above", by its State or as "a County
+    not Washington's" (never the county's name). The page uses the county
+    shapes for a point alone, so a point just over the state line can count
+    differently there. A State the page does not know ("Wash.") is named
+    to check, by its shape unless it is in two rows or more.
+  - A coordinate of 0, or a point outside the box around
+    Washington that falls in it with a minus sign put in or taken out, is a
+    typing slip, not mapped (as the page and the zones tool), counted on its
+    own line under "Coordinates".
 
 What it never does
   - It never changes or copies the table, and opens nothing else.

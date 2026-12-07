@@ -142,7 +142,7 @@
     return ys + ' ' + qs;
   }
 
-  // CH: "Shaded counties" while WA State's counties are shaded (a deliberate addition, not in CVI).
+  // "Shaded counties" while WA State's counties are shaded (a deliberate addition, not in CVI).
   const MODE_LABEL = { side_by_side: 'Map A — Side-by-side', total: 'Map B — Combined total', shaded: 'Shaded counties' };
   // The summary strip (CVI's filter_summary_strip, WA State branch) from the circles the map draws
   // (aggregate.build). Animals sums the circles, so a WA-to-WA movement counts at both of its counties when both

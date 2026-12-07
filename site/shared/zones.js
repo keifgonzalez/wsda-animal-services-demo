@@ -1,8 +1,9 @@
 /* Zone files: polygons a user loads to match against in place of a
- * site's circle, such as an imported control area or premises footprints. Read in the browser the F1 way: the file is
+ * site's circle, such as an imported control area or premises footprints. Read in the browser as the other shared
+ * readers are: the file is
  * recognized from its name and first bytes, read here, and never sent anywhere. Shared by every profile and knowing
- * none: Premise Lookup (S11) turns each zone into a site (proximity.js tests points against it), the Emergency
- * dashboard will reuse it.
+ * none: Premise Lookup turns each zone into a site (proximity.js tests points against it), and the Emergency
+ * dashboard reuses it.
  *
  * Formats:
  *   - GeoJSON (.geojson, .json): a FeatureCollection, a Feature or a bare geometry; Polygon and MultiPolygon shapes

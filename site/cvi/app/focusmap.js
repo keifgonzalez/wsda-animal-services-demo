@@ -47,7 +47,7 @@
   const CLUSTERS = { Inbound: 'focus_clusters_in', Outbound: 'focus_clusters_out' };
   const BUBBLE = { Inbound: '#1C9CD9', Outbound: '#F0A06E' }, HALO = { Inbound: '#0d4f6e', Outbound: '#7a3f17' };
   const ROLE = { Inbound: 'Importers (received)', Outbound: 'Exporters (sent)' };
-  // lit_n: how many premises in a cluster are highlighted (MC chart filters); see draw().
+  // lit_n: how many premises in a cluster are highlighted (chart filters); see draw().
   const CLUSTER = { cluster: true, clusterMaxZoom: 12, clusterRadius: 40,
     clusterProperties: { lit_n: ['+', ['case', ['boolean', ['get', 'lit'], true], 1, 0]] } };
   const CLUSTER_RADIUS = ['step', ['get', 'point_count'], 14, 10, 18, 50, 24, 200, 32];
@@ -62,8 +62,9 @@
   const dirOf = layerId => (layerId === POINTS.Inbound || layerId === CLUSTERS.Inbound ? 'Inbound' : 'Outbound');
   // The circles' opacity: op, or 0.25 more (at most 1) for the one under the pointer.
   const hoverPaint = op => ['case', ['boolean', ['feature-state', 'hover'], false], Math.min(1, op + 0.25), op];
-  // While premises are highlighted (on: MC chart filters), the others and the clusters without one are drawn at
-  // DIM_OPACITY, as the WA map dims the counties outside the spotlight. Without a highlight the paint is S5's.
+  // While premises are highlighted (on: chart filters), the others and the clusters without one are drawn at
+  // DIM_OPACITY, as the WA map dims the counties outside the spotlight. Without a highlight the paint is the normal
+  // one.
   const DIM_OPACITY = 0.10;
   const pointPaint = (op, on) => (on ? ['case', ['boolean', ['get', 'lit'], true], hoverPaint(op), DIM_OPACITY] : hoverPaint(op));
   const clusterPaint = (op, on) => (on ? ['case', ['>', ['number', ['get', 'lit_n'], 1], 0], clusterOpacity(op), DIM_OPACITY]
@@ -397,7 +398,7 @@
           point = layer.points.find(p => p.id === f.properties.row_id);
         if (!point) return;
         st.clearHover(); st.facilityPopupId = point.id;
-        // Closes on a map click, as in S5 (MapLibre's default).
+        // Closes on a map click, as in the facility pop-ups (MapLibre's default).
         st.clickPopup = new Popup({ maxWidth: 'min(360px, 85vw)', className: 'focus-click focus-fac-click' }).setLngLat(e.lngLat)
           .setDOMContent(root.WSDA.facilityDetails.element(layer, point, point.counties)).addTo(map);
         const close = st.clickPopup.getElement().querySelector('.maplibregl-popup-close-button');

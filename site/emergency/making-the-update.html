@@ -50,8 +50,8 @@
 </header>
 <main>
 <p>The dashboard makes the monthly HPAI update for you. You load the HPAI table, and the dashboard counts
-  Washington's figures and draws the pages. You type only what comes from other places (USDA's and WADDL's
-  numbers) and the words that change from month to month. Then you save it as a PDF.</p>
+  Washington's figures and draws the pages. You type only what comes from other places (USDA's numbers, and those of WADDL,
+  the Washington Animal Disease Diagnostic Laboratory) and the words that change from month to month. Then you save it as a PDF.</p>
 <p>It takes about 20 minutes once you have last month's file. Nothing you load or type leaves your computer.</p>
 
 <nav aria-label="On this page"><strong>On this page</strong>
@@ -119,15 +119,31 @@
   only when that's true. The tick changes the livestock card: with an active livestock case, the card adds
   "Suspected cases are also being tested."; with none active, it says suspected cases are being tested instead of
   "no confirmed or suspected" cases.</p>
+<p>The milk testing stage and the tick go with the <strong>livestock card</strong>, which is on page 2. Press
+  <span class="btn">Livestock card, page 2 &#8595;</span> at the top of that part to bring the card into view.</p>
 
 <h3><span class="step">4</span>Washington: from the data</h3>
 <p>Nothing to type: Washington's numbers fill themselves in. Choose <strong>the map's look</strong>:
   <strong>Soft dots (no exact place)</strong> or <strong>Counties shaded by cases</strong>. Neither shows a real
   farm's place. If you know of a gap (for example, cases not yet entered in the table), write it in the optional
   note. You can't type over the numbers; the note is the way to explain one.</p>
-<p>If this step says <strong>Check</strong>, a row in the table has no species ("Unknown" or blank) but its type
-  names another animal, such as "Commercial Dairy". It is counted as birds until you fill in Species in the table and
-  load it again.</p>
+<p>Only Washington's cases are counted. A case is outside Washington when its <strong>State</strong> names another
+  state or province (such as OR or British Columbia); with no State, when its <strong>County</strong> is not one of
+  Washington's 39; with neither, when its map point is outside Washington. Cases outside are left out of every figure
+  and named in one line under page 1's source, for example "Not counted above: 1 active case outside Washington
+  (Idaho 1)." On the map they keep their color and get a dashed ring.</p>
+<p>If this step says <strong>Check</strong>, the table needs one of these fixed; fix it, save the table and load it
+  again:</p>
+<ul>
+  <li>A row with no species ("Unknown" or blank) but a type that names another animal, such as "Commercial Dairy". It
+    is counted as birds until you fill in Species.</li>
+  <li>A State the page doesn't know, such as "Wash." or "B.C.". Write WA, Washington, or the state or province (its
+    name or its two letters, such as OR). Until then the row is placed by its County or map point.</li>
+  <li>A County that is not one of Washington's, with its map point in Washington: often a misspelling, such as
+    "Snohomosh". Fix the spelling, or fill in State. Until then it is counted outside Washington.</li>
+  <li>A State outside Washington with its map point inside Washington, such as "WY" typed for "WA". If it is a
+    Washington case, write WA in its State. Until then it is counted outside Washington.</li>
+</ul>
 
 <h3><span class="step">5</span>Key messages</h3>
 <p>Each message is a row with its number, icon and headline. Click a row to open it and change its headline, icon,
@@ -157,7 +173,7 @@
 <h3><span class="step">9</span>Save your work</h3>
 <ul>
   <li><span class="btn">&#8595; Save report text</span> saves everything you typed in one small file (nothing from the
-    table). Keep it on the R drive; next month you load it in step 1.</li>
+    table). Keep it on the shared drive; next month you load it in step 1.</li>
   <li><span class="btn">&#8595; Save for ArcGIS</span> saves page 2's numbers as <span class="file">hpai-monthly-figures.csv</span>
     with the Washington sentences, for the ArcGIS dashboard's monthly table, so you type them only once.</li>
 </ul>

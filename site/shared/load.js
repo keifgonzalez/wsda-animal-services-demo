@@ -1,7 +1,7 @@
-/* Shared file intake (F1). Turns whatever the user supplied (a multi-file selection, a folder selection, or a
+/* Shared file intake. Turns whatever the user supplied (a multi-file selection, a folder selection, or a
  * drag-and-drop of files/folders) into one flat list of candidate files, expanding any ZIP bundles with
  * WSDA.zip. Nothing leaves the browser: files are read with the File/Blob API only. Recognition of which
- * dataset each file is happens later (recognize.js); this layer only collects, skips system clutter and
+ * dataset each file is happens afterward (recognize.js); this layer only collects, skips system clutter and
  * reports problems in plain language.
  *
  * Result: { items, ignored, errors, sources }

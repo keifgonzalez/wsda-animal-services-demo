@@ -1,4 +1,4 @@
-/* S5 facility layers (CVI shiny/R/map_helpers.R, read-only reference): pure rules, no page work here.
+/* Facility layers (CVI shiny/R/map_helpers.R, read-only reference): pure rules, no page work here.
  * countyMembership(counties, selectedNames): compile selected bundled GeoJSON polygons.
  * countiesAt(lon, lat) returns every intersecting county in geometry order; contains is their union.
  * Closed boundaries include outer and hole edges; hole interiors are excluded. No bbox buffer.
@@ -6,7 +6,7 @@
  * registry(manifestRows): CVI's .OVERLAY_REGISTRY_BUILTIN merged with .read_overlay_manifest() (key, file, name_col,
  * label, live_label, group, color, enabled; the auto colors from CVI's pool of unused WSDA brand hues, re-walked at
  * other lightness once used up, .shade_hex), in CVI's order; a manifest key equal to a built-in replaces it in place.
- * The page's own limits, as the F1 dataset list (datasets.js expandManifest): the keys "master" and "manifest" are not
+ * The page's own limits, as the dataset list (datasets.js expandManifest): the keys "master" and "manifest" are not
  * layers, at most 500 manifest layers.
  * groups(reg): CVI's .overlay_groups(): its canonical group order, then the other groups alphabetically.
  * parseLayer(text, nameColumn): CVI's load_overlay_csv() on the file's text: read.csv headers (make.names), the first
@@ -273,7 +273,7 @@
   const FAMILIES = ['#1c5a83', '#4a8b2c', '#fcb614', '#8bc04a', '#000000', '#ca3014'];
 
   // Color-vision deficiency simulated as Machado, Oliveira and Fernandes (2009), severity 1.0, in linear RGB. Two
-  // colors look alike when their CIE76 difference is under 10 (the measure used since S1.1), in any of the four.
+  // colors look alike when their CIE76 difference is under 10 (the measure used), in any of the four.
   const VISION = {
     protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
     deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
@@ -519,7 +519,7 @@
     return span;
   }
 
-  // ---- S6: shared preparation, filters and selection (the S5 coordinate and registry rules above) ------------
+  // ---- Shared preparation, filters and selection (the coordinate and registry rules above) -------------------
   // CVI's .CVI_OVERLAY_EXCL_PAT: personal or noisy column names, never offered as filters or shown in details.
   const EXCLUDED = new RegExp([
     'address|street|\\bzip\\b|phone|e-?mail|url|website|http|note|comment|',
@@ -640,7 +640,7 @@
     const nameIndex = header.indexOf(base.nameColumn || resolveNameColumn(spec.nameColumn, header) || '');
     const precisionIndex = header.indexOf('geo_source');
     // The town a point names: the first of CVI's town columns the file has (static_map_renderer.R 3647-3652). The
-    // Facilities PNG names a lone town-level facility by it (S9).
+    // Facilities PNG names a lone town-level facility by it.
     const townIndex = header.indexOf(TOWN_COLUMNS.find(c => header.includes(c)) || '');
 
     // The rows drawn on the map: a finite point inside the valid ranges. `ordinal` counts non-blank rows.
@@ -659,7 +659,7 @@
     const points = kept.map(({ r, ordinal, lon, lat, cells }) => {
       const values = Object.create(null);
       columns.forEach(h => { values[h] = cells[h]; });
-      // CVI trims geo_source and treats blank as "existing"; NA is "existing" too (a deliberate S6 difference).
+      // CVI trims geo_source and treats blank as "existing"; NA is "existing" too (a deliberate difference).
       const flag = precisionIndex < 0 || missing(r[precisionIndex]) ? '' : String(r[precisionIndex]).trim();
       const geoSource = flag || 'existing';
       const name = nameIndex < 0 || missing(r[nameIndex]) ? '' : String(r[nameIndex]);

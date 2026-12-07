@@ -12,7 +12,7 @@
  * state's label is the one kept (CVI keeps whichever comes first in its data); a label whose point is
  * on the far side of the globe is hidden too. The screenshot is saved straight from the click with a message, its
  * picture carrying the labels shown on the map and the Census boundary credit.
- * Shaded states (CH; not in CVI): setShade() fills each state in its class's color (choropleth.js) in place of the
+ * Shaded states (not in CVI): setShade() fills each state in its class's color (choropleth.js) in place of the
  * lines, under white state lines; a state with no movements keeps the land gray;
  * Washington white with a dark outline, the hub; while states are picked in a chart the others are dimmed and the
  * picked ones outlined; hover gives the state's animals by species.
@@ -24,7 +24,7 @@
   'use strict';
   const F = () => root.CVIWA.flow;
   const SOURCE = 'lines_source', LAYER = 'flow_lines';
-  // CH: the shaded states' source and layers; Washington's outline and the picked states' outline.
+  // The shaded states' source and layers; Washington's outline and the picked states' outline.
   const SHADE_SOURCE = 'state_shade_source', SHADE_LAYER = 'state-fill', SHADE_OUTLINE = 'state-outline';
   const SHADE_DIM = 0.2;
   const WA_HUB = { fill: '#ffffff', line: '#1c5a83', width: 2 };
@@ -111,7 +111,7 @@
         // The line on top under the pointer: its tooltip, and its opacity raised (CVI's hover_options).
         map.on('mousemove', e => {
           const fs = map.queryRenderedFeatures(e.point, { layers: [LAYER] });
-          // CH: on the shaded map, the state under the pointer (Washington and states without movements have none).
+          // On the shaded map, the state under the pointer (Washington and states without movements have none).
           if (!fs.length && st.shade) {
             const hit = map.queryRenderedFeatures(e.point, { layers: [SHADE_LAYER] }).find(f => f.properties.tip);
             if (!hit) { st.clearHover(); return; }
@@ -175,7 +175,7 @@
     renderInsets(st);
   }
 
-  // CH: shade: { states: [{ code, color, none, tip, dim, picked }], opacity } fills the states in place of the lines
+  // Shade: { states: [{ code, color, none, tip, dim, picked }], opacity } fills the states in place of the lines
   // (the page draws no line then), or null. The state lines turn white while shaded. The fill's source and layers
   // exist only while shaded (over the land, under the state lines; the outline over them), so the Lines map is as
   // before.

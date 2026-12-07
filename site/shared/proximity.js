@@ -1,6 +1,7 @@
 /* Proximity engine: distances, buffers and rings, and "what lies
- * inside" for any list of points. Shared by every profile and knowing none: Premise Lookup (S11) matches CVI
- * endpoints and facilities with it, the Emergency dashboard will match its own layers. Nothing here knows about CVIs or
+ * inside" for any list of points. Shared by every profile and knowing none: Premise Lookup matches CVI
+ * endpoints and facilities with it, and the Emergency dashboard matches its own layers. Nothing here knows about
+ * CVIs or
  * facilities; the CVI rules (endpoints, counts, the intrastate collapse) live in cvi/app/lookup.js.
  *
  * The rules are CVI's run_proximity_query (shiny/R/map_helpers.R), so the results agree with CVI's:

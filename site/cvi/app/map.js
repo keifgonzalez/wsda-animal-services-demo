@@ -1,12 +1,12 @@
 /* MapLibre rendering of the WA State map, after CVI shiny/modules/mod_maps.R .build_county_map().
  * Labels are HTML markers so no glyph files are fetched (offline, file://).
- * S2a: county spotlight (CVI's circles_dim / circles_spotlight layers) and the screenshot control (CVI's
+ * County spotlight (CVI's circles_dim / circles_spotlight layers) and the screenshot control (CVI's
  * add_screenshot_control: top right, "Capture screenshot", map-screenshot.png, controls left out).
- * S2b: a second map for Compare uses the same create(); link() keeps the two cameras together.
+ * A second map for Compare uses the same create(); link() keeps the two cameras together.
  * Fit button under the zoom buttons on each map (not in CVI, whose only fit is the Map Style button): runs st.onFit, which the page sets to the same action as that button.
  * Fit to Washington (both buttons) returns to the opening view for the map's current size, fitView() (CVI's
  * .fit_to_bbox() uses a fixed center and zoom, tighter than the opening view on wide maps).
- * S3: opt-in tile basemaps (basemaps.js). setBasemap() swaps MapLibre's style for one with the page's own sources and
+ * Opt-in tile basemaps (basemaps.js). setBasemap() swaps MapLibre's style for one with the page's own sources and
  * layers on top (ownSources/ownLayers, from what was last drawn); the HTML county labels stay. Every request MapLibre
  * makes passes basemaps.allowed() for the basemap on the map (none at all on the offline map), else it is refused
  * before it is sent; what passes is fetched by the page itself (basemapFetch: redirects refused, no credentials, no
@@ -23,18 +23,18 @@
  * its county names from zoom 7 (Washington's from 5). They take no part in the circles, numbers or the opening view.
  * A region's credit (e.g. Statistics Canada for British Columbia) is on the map while it is drawn, opened when it is
  * turned on, and in the screenshot with the neighbor lines and the names shown.
- * S5: create() takes an optional kind, the map's own sources, layers, drawing and hover on top of Washington's land and
+ * create() takes an optional kind, the map's own sources, layers, drawing and hover on top of Washington's land and
  * county lines (the County Focus map, focusmap.js); without one it is the WA State map (WA_KIND below). Basemaps, the
  * request gate, contrast, credits, neighboring regions, the fit button and the screenshot are shared (a kind may draw
  * its own page elements into the screenshot, under the names: kind.capture).
- * Population context (PC, shared/population.js; context only, not in CVI): setPopulation() draws the city limits,
+ * Population context (shared/population.js; context only, not in CVI): setPopulation() draws the city limits,
  * population centers and population density among the page's own layers, over Washington's land and under the county
  * lines and the data, so they are kept across basemap swaps. Their names are page elements as the county names are,
  * placed largest first and hidden where they would cover a name already shown (on every map move), and drawn into the
  * screenshot. Hover (only where the kind has nothing under the pointer, kind.hoverLayers): the city or place, and the
  * tract's density. The layers' credits are in the map's attribution while they are drawn (MapLibre lists a source's
  * credit while a layer of it is shown) and in the screenshot.
- * Shaded counties (CH; not in CVI): draw() with opts.shade fills each county in its class's
+ * Shaded counties (not in CVI): draw() with opts.shade fills each county in its class's
  * color (choropleth.js) in place of the circles, a light hatch for "No movements", under the population layers and the
  * county lines (white while the Boundary style is Auto); the spotlit counties outlined and the others dimmed; hover
  * gives the county's value. The kind's baseLayers go just above Washington's land.
@@ -58,7 +58,7 @@
   const WA_LAND_WITH_NEIGHBORS = '#ffffff';
   const anyNeighbor = st => Object.keys(st.nr.on).some(id => st.nr.on[id] && st.nr.data[id]);
   const waLandPaint = st => Object.assign({}, LAND_PAINT, anyNeighbor(st) ? { 'fill-color': WA_LAND_WITH_NEIGHBORS } : {});
-  const landColor = st => waLandPaint(st)['fill-color'];   // Washington's land fill now (the legend's swatches, S1.1)
+  const landColor = st => waLandPaint(st)['fill-color'];   // Washington's land fill now (the legend's swatches)
   const LINE_PAINT = { 'line-color': '#8a8a8a', 'line-width': 0.8, 'line-opacity': 0.7 };   // color: st.contrast.line
   // Basemap requests that pass the gate are handed to MapLibre under this private scheme, so that basemapFetch() makes
   // them (MapLibre's own requests follow redirects to any host); workers pass such requests to the page.
@@ -100,7 +100,7 @@
       .concat(st.kind.layers(st)));
   }
 
-  // ── MC: the movement view (lines between WA counties in place of the circles; movement.js mapView) ──────────
+  // ── the movement view (lines between WA counties in place of the circles; movement.js mapView) ──────────
   // Its sources and layers exist only while the view is on (st.mc), so the map is unchanged without it. Lines in
   // their rank group's color and width (movement.js TIER_COLORS and TIER_WIDTH) with a filled arrowhead at the
   // destination end, rings in purple. While it is on, Washington's county names are drawn larger and semibold with a
@@ -111,7 +111,7 @@
   const MC_LABEL = { size: 12.5, weight: 600, halo: 3 };   // as .mc-on .county-label in index.html
   const MC_LABEL_DARK = '#1f1f1f';
   // The population layers' names (index.html .pc-name) over a white halo; over a dark one they take the map's light
-  // name color (2.2: dark names were hard to read on satellite).
+  // name color (dark names were hard to read on satellite).
   const PC_NAME_DARK = '#444444';
   const MC_SOURCES = { lines: 'mc_lines_source', heads: 'mc_heads_source', rings: 'mc_rings_source',
     counties: 'mc_counties_source', badges: 'mc_badges_source' };
@@ -263,7 +263,7 @@
   // A hover's lines (stored as JSON) as HTML: the first in bold, every line escaped.
   const mcTipHtml = tip => JSON.parse(tip).map((t, i) => (i ? esc(t) : '<strong>' + esc(t) + '</strong>')).join('<br/>');
 
-  // ── CH: shaded counties ─────────────────────────────────────────────────────────────────────────────────────
+  // ── Shaded counties ─────────────────────────────────────────────────────────────────────────────────────
   // st.shade: { features (one per county: name, color, none, dim, tip), opacity } while shaded, else null. The fills
   // and the hatch sit above Washington's land (the kind's baseLayers); the spotlit counties' outline over the county
   // lines (with the circle layers). Dimmed counties (outside a spotlight) at SHADE_DIM. The source and layers exist
@@ -319,7 +319,7 @@
     'circle-color': '#000000', 'circle-opacity': 0, 'circle-radius': ['get', 'radius_px'],
     'circle-stroke-width': 2.5, 'circle-stroke-color': '#333333', 'circle-stroke-opacity': 0.9 } }, extra || {});
 
-  // The WA State map's own part: the circles (CVI's .build_county_map) and their pop-up; since MC the movement view.
+  // The WA State map's own part: the circles (CVI's .build_county_map) and their pop-up, and the movement view.
   const WA_KIND = {
     isOwn: id => /^mc[-_]/.test(String(id)),
     hoverLayers: st => (st.mc ? ['mc-county-hit', 'mc-hit'] : LAYERS.map(l => l[0]).concat(SHADE_LAYERS)),
@@ -327,7 +327,7 @@
       data: { type: 'FeatureCollection', features: (st.layers && st.layers[id]) || [] } }])), mcSources(st),
     st.shade ? { choro_source: { type: 'geojson', data: shadeCollection(st) } } : {}),
     baseLayers: st => shadeBaseLayers(st),
-    // CH: the county lines white on the shaded map while the Boundary style is Auto (by design).
+    // The county lines white on the shaded map while the Boundary style is Auto (by design).
     contrast: (st, c) => (st.shade && (st.boundaryStyle || 'auto') === 'auto'
       ? Object.assign({}, c, { line: root.CVIWA.choropleth.LINE }) : c),
     layers: st => LAYERS.flatMap(([id, source]) => [edgeLayer(id, source, st.mc ? { layout: { visibility: 'none' } } : {}),
@@ -346,11 +346,11 @@
       };
       st.clearHover = () => { map.getCanvas().style.cursor = ''; unhover(); popup.remove(); };
       const ids = LAYERS.map(l => l[0]);
-      // MC: the badge and arrowhead pictures, again after a basemap's style replaced them.
+      // The badge and arrowhead pictures, again after a basemap's style replaced them.
       map.on('styleimagemissing', e => {
         if (/^mc-badge-[1-3]$/.test(e.id)) addBadgeImages(map);
         if (/^mc-arrow-#[0-9a-f]{6}$/.test(e.id)) map.addImage(e.id, arrowImage(e.id.slice(9)), { pixelRatio: 2 });
-        if (e.id === HATCH_IMAGE) addHatch(map);   // CH: the hatch, again after a basemap's style replaced it
+        if (e.id === HATCH_IMAGE) addHatch(map);   // The hatch, again after a basemap's style replaced it
       });
       addHatch(map);
       map.on('mousemove', e => {
@@ -366,7 +366,7 @@
           return;
         }
         const fs = map.queryRenderedFeatures(e.point, { layers: ids });
-        // CH: on the shaded map, the county under the pointer: its value, or "No movements".
+        // On the shaded map, the county under the pointer: its value, or "No movements".
         if (!fs.length && st.shade) {
           const hit = map.queryRenderedFeatures(e.point, { layers: SHADE_LAYERS })[0];
           if (!hit) { st.clearHover(); return; }
@@ -560,7 +560,7 @@
     });
   }
 
-  // ---- Population context (PC) -----------------------------------------------------------------------------------
+  // ---- Population context -----------------------------------------------------------------------------------
   // st.pc: { on: { cities, places, density }, ramp, names: { min, counties } or null (no names) }. The layers come from
   // the files population.js has loaded; the page loads a file before switching its layer on.
   const PN = () => root.WSDA && root.WSDA.population;
@@ -693,7 +693,7 @@
   }
 
   // d: circle rows from aggregate.build(); opts: { palette, opacity, amounts (formatR strings, one per row),
-  // spotlight (county names; empty or missing = none), shade (CH: { counties: [{ name, color, none, tip }], opacity }
+  // spotlight (county names; empty or missing = none), shade ({ counties: [{ name, color, none, tip }], opacity }
   // in place of the circles, or null) }
   function draw(st, d, opts) {
     if (st.failed) return;
@@ -722,7 +722,7 @@
     st.layers = { circles: parts.circles, circles_dim: parts.circles_dim, circles_spotlight: parts.circles_spotlight };
   }
 
-  // CH: the shaded counties (shade: { counties, opacity }) or none. Each county outside a spotlight is dimmed and each
+  // The shaded counties (shade: { counties, opacity }) or none. Each county outside a spotlight is dimmed and each
   // spotlit one outlined. Returns whether the map is shaded (the circles are then left empty). The county lines turn
   // white (Auto) or back as the map turns shaded or not.
   function drawShade(st, shade, spotlight) {
@@ -781,7 +781,7 @@
     if (st.ready && !st.switching) st.map.setLayoutProperty('county-lines', 'visibility', visible ? 'visible' : 'none');
   }
 
-  // ---- S3: tile basemaps ------------------------------------------------------------------------------------------
+  // ---- tile basemaps ------------------------------------------------------------------------------------------
   // st.basemap is the basemap chosen (null: the offline county map); st.shown the one whose style is on the map (null
   // while a vector style is being read, and after a fallback: the offline style is on the map then). Every request
   // MapLibre makes comes through gate() (transformRequest): only the hosts of the basemap on the map pass, nothing on the

@@ -1,6 +1,6 @@
 /* "What data does this need?" Generated from each profile's dataset list (site/<profile>/datasets.js):
  * for every dataset its name, the recommended file name, required or optional, what it is (about), the columns that
- * identify it, and what it turns on (features, and later versions' uses of optional columns); then the optional
+ * identify it, and what it turns on (features, and further uses of optional columns); then the optional
  * bundle.json, and a download of the profile's synthetic sample bundle when it has one (a
  * section of the landing page, linked from the next step and the cards). Text comes from the site's own files and is
  * still escaped. Nothing leaves the browser.
@@ -11,7 +11,7 @@
  *   spellings accepted); unlocks are sentences; note is shown once for all datasets that share it.
  * html(profile, opts) -> HTML of one profile's part, in a fold (closed until opened or linked to); the facility
  *   layers, which share their columns, in one row; opts.sample: true adds the download button.
- * allInOneHtml() -> HTML of the part "One bundle for every dashboard" (AB), in a fold: the
+ * allInOneHtml() -> HTML of the part "One bundle for every dashboard", in a fold: the
  *   all-in-one sample's download button, a one-line safety note and, for people preparing bundles, the full safety
  *   note, the folder layout and a bundle.json example with "profiles" and "release".
  * create({ container, profiles: [{ list, name, available }], allInOne?: { build } }) -> { state, open(id) }   writes

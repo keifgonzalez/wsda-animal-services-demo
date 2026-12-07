@@ -1,4 +1,4 @@
-/* The Facilities branded PNG of the Infrastructure dashboard (S9): what the map shows on the shared
+/* The Facilities branded PNG of the Infrastructure dashboard: what the map shows on the shared
  * branded page (site/shared/branded.js). Structural parity with CVI's render_branded_facilities_map
  * (shiny/R/static_map_renderer.R 3465-4174, "SMR" below): the same title, tile grid, legend, marks and
  * colors, computed from the facilities and CVI activity the dashboard shows on screen (its layers, county and

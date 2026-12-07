@@ -1,4 +1,4 @@
-/* The page's own GIF89a writer (S9, the National Flow time-series GIF): no library, the same approach as
+/* The page's own GIF89a writer (the National Flow time-series GIF): no library, the same approach as
  * the page's own ZIP writer (shared/sample.js). Works in Chrome, Safari and Node (unit tests).
  *
  * Each frame is reduced to a palette of its own (a local color table of 256 entries), with no dithering, so the flat

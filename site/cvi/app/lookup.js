@@ -216,7 +216,7 @@
   // "Paste rows": one site per line, "name, lat, long" (commas or tabs), then one number for a buffer or two or more
   // for bands. A line with fewer than three parts, or whose latitude or longitude is not a number, counts as skipped
   // (a deliberate difference: CVI leaves the short lines out without counting them; shortLines says
-  // how many). A row whose bands break the rule of siteBands is not added, with the reason in refused (2.2; CVI
+  // how many). A row whose bands break the rule of siteBands is not added, with the reason in refused (CVI
   // drops the unreadable parts without a word). Returns { empty, sites, skipped, shortLines, refused: [{ name,
   // reason, line }] }.
   function parsePaste(raw) {
@@ -414,7 +414,7 @@
 
   // "Add a site" (CVI's site_add): both coordinates needed and in range; an unnamed site becomes "Site <n>" (n: the
   // table's rows plus one). input: { name (text), lat, long, buffer (numbers or null), bands (the form's "Bands km"
-  // text, Bands mode only: checked by siteBands, kept in order; 2.2) }. Returns { site, message } or { message }
+  // text, Bands mode only: checked by siteBands, kept in order) }. Returns { site, message } or { message }
   // ({ message, bands: true } when the bands break the rule: the message goes under the field).
   function addSiteRule(count, input) {
     const lat = input.lat, lon = input.long;
@@ -463,7 +463,7 @@
     return { radii: sorted, note: moved
       ? { level: 'info', text: 'Bands sorted ascending: ' + sorted.map(numText).join(' / ') + ' km.' } : null };
   }
-  // One site's own bands (2.2), checked by the Band radii box's rule: numbers above 0, different
+  // One site's own bands, checked by the Band radii box's rule: numbers above 0, different
   // from each other, at most 3, put in order. Used by the Add a site form, a Bands cell edited in the sites table,
   // pasted rows and Run query. Returns { radii: null } when blank (the site uses the Band radii box),
   // { radii, text } (text "1, 5, 10", in order) or { reason } (a sentence saying what to fix).
@@ -506,7 +506,7 @@
       if (!b.radii) return stop(b.message);
       if (b.note) messages.push(b.note);
       bands = b.radii;
-      // Each site's own bands, checked again (2.2): one that breaks the rule stops the run with its name.
+      // Each site's own bands, checked again: one that breaks the rule stops the run with its name.
       const wrong = sites.filter(s => !s.zone).map(s => ({ s, own: siteBands(s.bands_csv) })).find(x => x.own.reason);
       if (wrong) {
         return stop({ level: 'warn', text: 'Bands for "' + wrong.s.name + '": ' + wrong.own.reason +
@@ -730,7 +730,7 @@
       r.zone ? null : r.bandKm, r.county, r.town]) };
   }
 
-  // ── Search around a premises from your CVI file (2.2) ──
+  // ── Search around a premises from your CVI file ──
   // The CVI file's premises, as places to search around. Grouped as County Focus groups them (focus.js build): a
   // row's premises is at its counted end (the origin of an Outbound row, the destination of an Inbound one), in a WA
   // county, keyed by the farm entity id at that end when there is one, else by its coordinates. Each is named by
@@ -817,7 +817,7 @@
   // As CVI's tab: the filters (every year and species group ticked when a master loads; none ticked means all, as
   // CVI's empty pickers), the buffer style, the sites table (add, double-click to edit, select and remove, clear,
   // paste, upload, template), Run query with CVI's messages, the five tiles, the match map and the matched-CVI table.
-  // Deliberate differences (docs/DELIBERATE_DIFFERENCES.md): CVI's notifications are shown as lines under the
+  // Deliberate differences from CVI's app: CVI's notifications are shown as lines under the
   // button that caused them; Run query is grayed with its reason while no master, or no premises coordinates, is
   // there; a new master clears the result on screen; an empty default buffer stops the run with a message; an edit
   // keeps the table's page; no "Lookup mode" choice (CVI's Premise Type mode is not built).
@@ -826,7 +826,7 @@
   // with premises coordinates or a ticked facility layer is there (facilities only, with the CVI match's reason, when
   // the master is missing); Pick on map; the facilities-inside card; the match map's legend; the export ZIP (the
   // matched rows as CVI's Export CSV writes them, the facilities inside, export_params.json).
-  // Since 2.2: the CVI match first ("CVI match", then the results' Matched CVIs before Facilities
+  // The CVI match first ("CVI match", then the results' Matched CVIs before Facilities
   // inside), the facility layers optional and none ticked at first, and "Search around a premises from your CVI file".
 
   const SITES_PAGE = 8, TABLE_PAGE = 10;   // CVI's pageLength for the sites and matched-CVI tables
@@ -852,14 +852,14 @@
       result: null, table: { search: '', sortColumn: 0, descending: false, page: 0 },
       map: null, mapFailed: false, mapLoading: false, shown: false,
       fac: { selectedLayers: [], attributes: Object.create(null) }, facResult: null,
-      // Search around a premises from your CVI file (2.2): the fold's choices, the premises listed and those ticked
+      // Search around a premises from your CVI file: the fold's choices, the premises listed and those ticked
       prem: { county: '', ends: 'both', find: '', premises: [], noCoords: 0, ticked: new Set() },
       facTable: { search: '', sortColumn: 0, descending: false, page: 0 },
       places: 'idle', picking: false, pick: null, runTime: null,
       // The geocode cache file loaded for Find coordinates ({ rows } from parseGeocodeCache, and its name)
       geocache: null, geocacheName: '', geocacheReading: null, geocachePick: 0
     };
-    W.lookupState = ps;   // read-only test hook (tests/browser/run_s11_browser.js)
+    W.lookupState = ps;   // read-only test hook (WSDA's browser tests)
 
     // Messages: one line per message, as CVI's notifications (ok, info, warn, err).
     // Run query's lines show at the top of the result area, where the eye is after a run, and not under the button
@@ -915,7 +915,7 @@
       ps.mode = mode;
       $('lk-single-block').hidden = mode !== 'single';
       $('lk-bands-block').hidden = mode !== 'bands';
-      // Add a site: "Buffer km" in Single mode, "Bands km" in Bands mode (2.2), and the first sentence to match.
+      // Add a site: "Buffer km" in Single mode, "Bands km" in Bands mode, and the first sentence to match.
       $('lk-new-buffer-field').hidden = mode === 'bands';
       $('lk-new-bands-field').hidden = mode !== 'bands';
       $('lk-add-optional').textContent = mode === 'bands'
@@ -1016,7 +1016,7 @@
           const shown = fixed && j === 3 ? 'Zone (' + site.zoneFile + ')' : cellText(site[field]);
           const td = el('td', j === 0 ? null : fixed ? 'num lk-fixed' : 'num', shown);
           // A site's bands written in order with spaces; a blank cell shows the Band radii it uses, in gray, as
-          // "Default: 3, 10, 20" (2.2), empty while the box cannot be read.
+          // "Default: 3, 10, 20", empty while the box cannot be read.
           if (field === 'bands_csv' && !fixed) {
             const own = siteBands(site[field]);
             if (own.text) td.textContent = own.text;
@@ -1147,7 +1147,7 @@
       const finish = keep => {
         if (done) return;
         done = true;
-        // A site's bands are saved only when they keep the rule (2.2); otherwise the cell keeps its value and the
+        // A site's bands are saved only when they keep the rule; otherwise the cell keeps its value and the
         // reason shows under the table.
         const own = keep && field === 'bands_csv' ? siteBands(input.value) : {};
         if (own.reason) {
@@ -1293,7 +1293,7 @@
       const m = pasteMessage(r);
       if (r.sites.length) {
         addSites(r.sites);
-        // Rows not added for their bands stay in the box to be fixed (2.2).
+        // Rows not added for their bands stay in the box to be fixed.
         $('lk-paste').value = r.refused.map(x => x.line).join('\n');
       }
       say($('lk-bulk-msg'), [m].concat(refusedMessages(r)));
@@ -1372,7 +1372,7 @@
           points: l.points }));
     }
     // The facility files changed: the layer picks are brought in line with them and the list redrawn. No layer is
-    // ticked when the files arrive (2.2: the facilities are optional here; the Infrastructure dashboard still ticks
+    // ticked when the files arrive (the facilities are optional here; the Infrastructure dashboard still ticks
     // every usable layer at the start).
     function facilitiesChanged() {
       const f = facilityFiles();
@@ -1385,7 +1385,7 @@
       gateRun();
     }
 
-    // ── Search around a premises from your CVI file (2.2) ──
+    // ── Search around a premises from your CVI file ──
     // Grayed with the CVI match's reason (no master, or no premises coordinates), as Run query's CVI match is.
     function premisesGate(reason) {
       const off = !!reason;
@@ -1498,8 +1498,8 @@
       // With the CVI match grayed, ticked facility layers still run (facilities only).
       const facilitiesOnly = !!reason && !host.loading() && checkedLayers().length > 0;   // not while a master loads
       $('lk-run').disabled = !!reason && !facilitiesOnly;
-      // With facility files but no layer ticked, the reason also names the facilities-only run (since 2.2 no layer is
-      // ticked at first, so it is no longer there on its own).
+      // With facility files but no layer ticked, the reason also names the facilities-only run (no layer is
+      // ticked at first, so it is not there on its own).
       const offer = !!reason && !facilitiesOnly && !host.loading() && usableLayers().length > 0
         ? ' Or tick a layer under Facilities inside (optional) to check the facilities only.' : '';
       $('lk-run-reason').textContent = !reason ? '' : facilitiesOnly
@@ -2219,7 +2219,7 @@
       if (!on && ps.picking) setPicking(false);
     }
 
-    // Test hook (tests/browser/run_s11_browser.js): the sites table filled in one step, as an upload would.
+    // Test hook (WSDA's browser tests): the sites table filled in one step, as an upload would.
     ps.testSetSites = list => { ps.sites = []; addSites(list); };
 
     renderFilters();

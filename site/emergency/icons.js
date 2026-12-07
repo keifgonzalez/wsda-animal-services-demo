@@ -2,10 +2,10 @@
  *   pin   "On a day": Bootstrap Icons' geo-alt-fill (MIT; the same path as in site/cvi/app/icons.js).
  *   span  "Between dates": two bars with an arrow between them, drawn for this page on Bootstrap Icons' 16-unit grid,
  *         in the same style (no Bootstrap icon file on this machine to copy one from).
- *   draw, rectangle, square, circle  "Draw a zone" (2.6): its button, the badge and the shape switch's Freehand (four
+ *   draw, rectangle, square, circle  "Draw a zone": its button, the badge and the shape switch's Freehand (four
  *         sides with a square handle at each corner), Rectangle, Square and Circle (an outline with its middle), drawn
  *         for this page on the same grid; their outlines are strokes (STROKES), the handles and the dot filled.
- *   file-earmark-text, printer  the Report button and "Print / Save as PDF" (2.9): Bootstrap Icons, from
+ *   file-earmark-text, printer  the Report button and "Print / Save as PDF": Bootstrap Icons, from
  *         bsicons::bs_icon() (bsicons 0.1.2, MIT; site/PROVENANCE.md). The key messages' icons are in message-icons.js.
  * WSDA.emergencyIcons.path(name) gives the path data (16 by 16) for the map picture; svg(name, size) the inline SVG
  * for the page, and fill(root) puts it in every element with data-em-icon (its name). */
@@ -18,7 +18,7 @@
     draw: 'M1.3 2.8h3.4v3.4H1.3zM8.3.8h3.4v3.4H8.3zM11.8 6.8h3.4v3.4h-3.4zM5.3 11.8h3.4v3.4H5.3z',
     square: 'M8 6.7a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6',
     circle: 'M8 6.7a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6',
-    // The Report button and its print button (2.9): Bootstrap Icons' own paths, from bsicons::bs_icon() (bsicons 0.1.2, MIT).
+    // The Report button and its print button: Bootstrap Icons' own paths, from bsicons::bs_icon() (bsicons 0.1.2, MIT).
     'file-earmark-text': 'M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1' +
       ' .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5zM9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0zm0 1v2A1' +
       '.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z',

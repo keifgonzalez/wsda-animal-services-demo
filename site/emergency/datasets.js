@@ -4,7 +4,7 @@
  * Positives: a table recognized by its columns only (the file name breaks ties, as for every dataset): a latitude
  * and a longitude column ("Case Lat" and "Case Long" as the earlier Emergency demo writes them, or "Lat" and "Long"
  * in any form the facility files accept) and at least one marker column: from the agency's agreed HPAI table
- * (2026-10-22) "Case ID", "Confirmed Diagnosis", "Close Date" or "Subtype", or from the earlier forms "Surveillance
+ * "Case ID", "Confirmed Diagnosis", "Close Date" or "Subtype", or from the earlier forms "Surveillance
  * Closed", "Case Status", "Detection Date", "AnimalDiseaseReportId" or "Disease Name" (any case). The agreed table's
  * "Status" is not a marker (too common a name). The HPAI mapping tool's CSV ("Lat",
  * "Long", "County", "Premise Location", "Surveillance Closed") fits as it is. "Premise Location" is not a marker, so a

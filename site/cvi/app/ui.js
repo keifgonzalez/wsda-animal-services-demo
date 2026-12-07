@@ -1,27 +1,27 @@
-/* Page wiring for the S1 WA State map: master file activation, filters, style controls,
+/* Page wiring for the WA State map: master file activation, filters, style controls,
  * 250 ms debounce, legend and status/no-match messages. Defaults follow mod_maps.R.
- * S2a: value boxes above the map and the summary strip below it (summary.js), county spotlight, Reset All Filters
+ * Value boxes above the map and the summary strip below it (summary.js), county spotlight, Reset All Filters
  * and the map screenshot (map.js). Picked values are kept in the order they were picked, as CVI's pickers keep them
  * (the strip's no-match message lists them in that order).
- * S2b: the Period block (periods.js): Single period, Browse over time (slider, Quarter/Year step, Play at three speeds)
+ * The Period block (periods.js): Single period, Browse over time (slider, Quarter/Year step, Play at three speeds)
  * and Compare two periods (a second map on the right with its own years, quarters and optionally species; legends on
  * both maps; the two cameras linked).
- * S3: the Basemap picker (basemaps.js; the offline county map first and chosen on load), the provider line under it,
+ * The Basemap picker (basemaps.js; the offline county map first and chosen on load), the provider line under it,
  * both Compare maps on the chosen basemap, a message with "Back to offline map" when a basemap cannot load, and Reset
  * All back to the offline map (a deliberate difference: CVI resets to its default CARTO Light). Label style and Boundary
  * style (CVI's Auto / Dark / Light; colors from basemaps.contrast) on both maps, applied live; Reset All sets them to Auto.
- * S4: Map View (WA State, National Flow). Each view keeps its own filters, style, camera and Browse; the sidebar, value
+ * Map View (WA State, National Flow). Each view keeps its own filters, style, camera and Browse; the sidebar, value
  * boxes, strip and legend show the active view's. The National Flow map (flow.js, flowmap.js) and its two bundled state
  * files are loaded the first time the view is chosen. One Reset All resets both views (and turns Flow's Browse off).
- * S5: Map View's third view, County Focus (CVI's order: WA State, County Focus, National Flow; focus.js, focusmap.js):
+ * Map View's third view, County Focus (CVI's order: WA State, County Focus, National Flow; focus.js, focusmap.js):
  * its own counties, filters, style and camera; its map is made the first time the view is chosen. Picking counties
  * fits the map to them 300 ms after the last pick (CVI's auto-zoom); Clear leaves the camera where it is.
- * S7: the layout switch (Map, Map + charts, Charts) and each view's charts (charts.js, drawn by chartsvg.js), with the
+ * The layout switch (Map, Map + charts, Charts) and each view's charts (charts.js, drawn by chartsvg.js), with the
  * Measure picker, the Emerging comparison, values on hover and, on the WA State map, click-to-spotlight from the bars.
  * Data-loading foundation: controls whose data is missing are grayed with the reason (shared feature
  * gating, CVI dataset list), and a master table handed over by the landing page (WSDA.load.handoff) is loaded
  * exactly as if it had been chosen here; its bundle.json banner is shown.
- * S11: the Maps / Premise Lookup switch at the top of the sidebar. Premise Lookup (lookup.js init) has its own
+ * The Maps / Premise Lookup switch at the top of the sidebar. Premise Lookup (lookup.js init) has its own
  * sidebar and results and uses the master loaded here; the Maps side is hidden, unchanged, while it is shown. */
 (function (root) {
   'use strict';
@@ -36,35 +36,35 @@
     periodMode: 'single', timeStep: 'quarter', timeIndex: 1, speed: 3500, playing: false, dom: { quarter: [], year: [] },
     speciesBEnabled: false, speciesB: [], speciesBSub: [], yearsB: [], quartersB: QUARTERS.slice(), dataB: [], legendB: null,
     basemap: W.basemaps.OFFLINE, labelStyle: 'auto', boundaryStyle: 'auto', view: 'wa',
-    cf: W.crossfilter.create(), cfMessage: null,   // MC: the chart filters of each Map View (crossfilter.js)
-    movementOn: false, movementCap: W.movement.SHOWN_DEFAULT,   // MC: the movement view on the WA State map (movement.js)
-    // CH: "Show counties as" (circles or shaded), the shading's measure, classes and fill opacity (choropleth.js).
+    cf: W.crossfilter.create(), cfMessage: null,   // The chart filters of each Map View (crossfilter.js)
+    movementOn: false, movementCap: W.movement.SHOWN_DEFAULT,   // The movement view on the WA State map (movement.js)
+    // "Show counties as" (circles or shaded), the shading's measure, classes and fill opacity (choropleth.js).
     mapStyle: 'circles', shadeMeasure: 'total', shadeClasses: 'natural', fillOpacity: W.choropleth.FILL_OPACITY
   };
   const P = W.periods, FL = W.flow;
-  W.state = st;   // read-only test hook (tests/browser/run_s1_browser.js)
+  W.state = st;   // read-only test hook (WSDA's browser tests)
   // The National Flow view's own state (CVI's flow_* inputs; labels and lines are its state-label and state-line
   // switches), with its Browse slider and what it drew last (data: flow.lines(), as st.data for the WA map).
-  // CH: FLOW_SHADE_DEFAULTS, "Show states as" (lines or shaded), the shading's classes and fill opacity.
+  // FLOW_SHADE_DEFAULTS, "Show states as" (lines or shaded), the shading's classes and fill opacity.
   const FLOW_SHADE_DEFAULTS = { flowStyle: 'lines', shadeClasses: 'natural', fillOpacity: '0.8' };
   const fl = Object.assign(FL.resetDefaults(null), FLOW_SHADE_DEFAULTS, {
     timeStep: 'quarter', timeIndex: 1, speed: P.DEFAULT_SPEED, playing: false,
     dom: { quarter: [], year: [] }, data: null, drawn: null, legend: null, valueBoxes: null, strip: null, version: 0 });
-  W.flowState = fl;   // read-only test hook (tests/browser/run_s4_browser.js)
+  W.flowState = fl;   // read-only test hook (WSDA's browser tests)
   // The County Focus view's own state (CVI's intra_* inputs, focus.resetDefaults): its counties (in pick order, as
   // CVI's picker keeps them), filters and style, and what it built last (focus.build).
   const FO = W.focus;
   const fo = Object.assign(FO.resetDefaults(null), { countyChoices: [], built: null, valueBoxes: null, strip: null, version: 0,
     browse: false, timeStep: 'quarter', timeIndex: 1, speed: P.DEFAULT_SPEED, playing: false, dom: { quarter: [], year: [] } });
-  W.focusState = fo;   // read-only test hook (tests/browser/run_s5_browser.js)
-  // PC: the population layers' switches (see "Population context" below); here so the legends can read them at once.
+  W.focusState = fo;   // read-only test hook (WSDA's browser tests)
+  // The population layers' switches (see "Population context" below); here so the legends can read them at once.
   const PN = root.WSDA && root.WSDA.population;
   const pc = { on: { cities: false, places: false, density: false }, missing: {} };
   st.pc = pc;   // test hook
 
   let mapSt = null, mapFailed = false;
-  let lookupPage = null;   // S11: the Premise Lookup side (lookup.js init, at the end of this file)
-  $('attrib').textContent = root.CVIWA_GEO.attribution + ' (2023 cartographic boundary file) · Map engine: MapLibre GL JS 5.22.0';
+  let lookupPage = null;   // The Premise Lookup side (lookup.js init, at the end of this file)
+  $('attrib').textContent = root.CVIWA_GEO.attribution + ' (2023 cartographic boundary file) · Map engine: MapLibre GL JS 5.24.1';
 
   // ---- generic checklist with All / Clear ------------------------------------------------------------------------
   // onChange gets the ticked values in the order they were ticked (a new tick goes last), as CVI's pickers keep them.
@@ -94,13 +94,13 @@
     yearsB: { el: () => $('f-years-b'), choices: () => st.master ? st.master.yearChoices : [],
       set: v => { st.yearsB = v.map(Number); } },
     quartersB: { el: () => $('f-quarters-b'), choices: () => QUARTERS, set: v => { st.quartersB = v; } },
-    // National Flow (S4)
+    // National Flow
     flSpecies: { flow: true, el: () => $('fl-species'), choices: () => st.master ? st.master.speciesChoices : [],
       set: v => { fl.species = v; refreshFlowSub(); } },
     flYears: { flow: true, el: () => $('fl-years'), choices: () => st.master ? st.master.yearChoices : [],
       set: v => { fl.years = v.map(Number); } },
     flQuarters: { flow: true, el: () => $('fl-quarters'), choices: () => QUARTERS, set: v => { fl.quarters = v; } },
-    // County Focus (S5): the counties (CVI: WA counties in the data, Clear only), species, years, quarters
+    // County Focus: the counties (CVI: WA counties in the data, Clear only), species, years, quarters
     foCounties: { focus: true, el: () => $('fo-counties'), choices: () => fo.countyChoices,
       set: v => { fo.counties = v; focusPicked(); } },
     foSpecies: { focus: true, el: () => $('fo-species'), choices: () => st.master ? st.master.speciesChoices : [],
@@ -233,7 +233,7 @@
     if (flowMap) recomputeFlow();
     if (foTimer) root.clearTimeout(foTimer);
     recomputeFocus();
-    if (lookupPage) lookupPage.masterChanged();   // S11: no master (or one loading) on the Premise Lookup side
+    if (lookupPage) lookupPage.masterChanged();   // No master (or one loading) on the Premise Lookup side
   }
   // A file picker (input type=file) calls onFile(file) once per pick. A pick is read on its "change" event and, as a
   // backup, on its "input" event and by looking at the picker for a while after it is clicked: in Safari a pick sometimes
@@ -305,11 +305,11 @@
       st.species = keep(previousSpecies, m.speciesChoices);
       st.speciesSub = previousSub;
       st.master = m;
-      st.masterName = f.name;   // S11: for Premise Lookup's export_params.json
+      st.masterName = f.name;   // For Premise Lookup's export_params.json
       st.synthetic = !!synthetic;
       st.years = m.yearChoices.slice();
       st.spotlightChoices = W.summary.spotlightChoices(m); st.spotlight = [];   // CVI: choices from the data, none picked
-      st.cf = W.crossfilter.create(); st.cfMessage = null;   // MC: no chart filters on a new file
+      st.cf = W.crossfilter.create(); st.cfMessage = null;   // No chart filters on a new file
       // Period (CVI's master-load observer): the right map's species keep valid picks, its years are all years; the
       // slider's periods come from the data and it moves to the middle (of the current step's periods: CVI sizes it
       // for quarters even when stepping by year); while browsing, that period fills the pickers.
@@ -337,7 +337,7 @@
         ' rows in the file; ' + m.mapRows.toLocaleString('en-US') + ' map rows (each WA-to-WA record is drawn as one' +
         ' inbound and one outbound row).'].concat(W.master.loadNotes(m)).join(' '));
       renderAll(); schedule(0); scheduleFlow(0); scheduleFocus(0);
-      if (lookupPage) lookupPage.masterChanged();   // S11: the Premise Lookup filters for this master
+      if (lookupPage) lookupPage.masterChanged();   // The Premise Lookup filters for this master
       if (done) done({ ok: true, message: '' });
     };
     try { reader.readAsText(f); } catch (e) { fail('The file could not be read.'); }
@@ -347,11 +347,11 @@
       'foCounties', 'foSpecies', 'foYears', 'foQuarters'].forEach(renderList);
     refreshSub(); refreshSubB(); refreshFlowSub(); refreshFocusSub(); gateControls();
     updatePeriodUI(); updateFlowUI(); updateFocusUI();
-    syncMeasure();   // S7: Unique CVIs needs the CVI column
-    syncExportGate();   // S7: previews and Export need a master dataset
+    syncMeasure();   // Unique CVIs needs the CVI column
+    syncExportGate();   // Previews and Export need a master dataset
   }
 
-  // ---- F1: feature gating and files handed over by the landing page ---------------------------------------------
+  // ---- feature gating and files handed over by the landing page ---------------------------------------------
   const F = root.WSDA;
   // Turns controls on or off by the columns the loaded master has (shared feature gating).
   function gateControls() {
@@ -385,7 +385,7 @@
       return;
     }
     showBanner(typeof d.banner === 'string' ? d.banner : null);
-    // S5: the facility layers and the manifest handed over with the master (County Focus's Facility Locations); a new
+    // The facility layers and the manifest handed over with the master (County Focus's Facility Locations); a new
     // hand-off replaces them, so a layer not sent again is no longer listed as loaded. A direct "Choose File" keeps them.
     const rec = st.received;
     // test hook
@@ -433,7 +433,7 @@
   $('s-lines').addEventListener('change', e => {
     st.lines = e.target.checked; liveMaps().forEach(m => W.map.setLines(m, st.lines));
   });
-  // Basemap (S3): the offline county map first, then CVI's groups. A tile basemap is fetched only once chosen.
+  // Basemap: the offline county map first, then CVI's groups. A tile basemap is fetched only once chosen.
   const B = W.basemaps, bmSel = $('s-basemap');
   function fillBasemaps(sel) {   // the offline county map first, then CVI's groups (also the County Focus picker)
     sel.appendChild(new root.Option(B.OFFLINE_NAME, B.OFFLINE));
@@ -488,7 +488,7 @@
   // circles, numbers, the opening view and Fit to Washington stay Washington's. Both Compare maps follow the switches;
   // the right map, hidden outside Compare, catches up when Compare is turned on. Reset All turns every switch off.
   const RG = root.WSDA && root.WSDA.regions;
-  // One set of switches (S5: the County Focus map has its own set in its style panel, as its own basemap and labels).
+  // One set of switches (the County Focus map has its own set in its style panel, as its own basemap and labels).
   // o: { list, msg, maps: () => the maps the switches draw on, after: () => called after a change (legends) }.
   function neighborPanel(o) {
     const state = {};   // id -> { on, counties }
@@ -552,7 +552,7 @@
   const nrWA = neighborPanel({ list: $('nr-list'), msg: $('nr-msg'), maps: () => shownMaps(), after: () => relegend() });
   st.nr = nrWA.state;
   const syncNeighbors = nrWA.sync, neighborsOff = nrWA.off;
-  // S5: the County Focus map's own switches (off when the page opens; context only, its circles,
+  // The County Focus map's own switches (off when the page opens; context only, its circles,
   // facilities, numbers and fit stay Washington's); Reset All turns them off too.
   const nrFocus = neighborPanel({ list: $('fo-nr-list'), msg: $('fo-nr-msg'),
     maps: () => (focusMap && !focusFailed ? [focusMap] : []),
@@ -597,13 +597,13 @@
     $('species-b-on').checked = false;
     if (st.basemap !== B.OFFLINE) setBasemap(B.OFFLINE);
     neighborsOff();   // neighboring regions: every switch off (not in CVI)
-    pcOff();   // PC: the three population layers off
+    pcOff();   // The three population layers off
     setStyles('auto', 'auto');   // CVI: label and boundary style back to Auto
     resetFlow();   // National Flow (CVI resets every map at once); also turns its Browse off
-    resetFocus();   // County Focus (S5): CVI's defaults; Browse off, facilities and its neighboring regions off
-    st.cf = W.crossfilter.create(); st.cfMessage = null;   // MC: Reset All clears every chart filter
-    st.movementOn = false; st.movementCap = W.movement.SHOWN_DEFAULT; syncMovementControls();   // MC: the movement view off
-    // CH: back to the circles, Total animals, Natural breaks and an 80% fill.
+    resetFocus();   // County Focus: CVI's defaults; Browse off, facilities and its neighboring regions off
+    st.cf = W.crossfilter.create(); st.cfMessage = null;   // Reset All clears every chart filter
+    st.movementOn = false; st.movementCap = W.movement.SHOWN_DEFAULT; syncMovementControls();   // The movement view off
+    // Back to the circles, Total animals, Natural breaks and an 80% fill.
     st.mapStyle = 'circles'; st.shadeMeasure = 'total'; st.shadeClasses = 'natural'; st.fillOpacity = CP.FILL_OPACITY;
     syncShadeControls();
     renderChips();
@@ -622,8 +622,8 @@
     if (note) note.hidden = !st.helpOpen[k];
   });
   // The WA map's legend and the Flow map's share one open state, as CVI's single legend panel over whichever map is
-  // shown; a legend whose map failed stays closed. Compare's right-map legend keeps its own (S2b).
-  const LEGENDS = [['legend-toggle', 'legend-panel'], ['legend-toggle-flow', 'legend-panel-flow'], ['legend-toggle-focus', 'legend-panel-focus']];   // S5: Focus's too
+  // shown; a legend whose map failed stays closed. Compare's right-map legend keeps its own.
+  const LEGENDS = [['legend-toggle', 'legend-panel'], ['legend-toggle-flow', 'legend-panel-flow'], ['legend-toggle-focus', 'legend-panel-focus']];   // Focus's too
   [['legend-toggle', 'legend-panel'], ['legend-toggle-b', 'legend-panel-b'], ['legend-toggle-flow', 'legend-panel-flow'], ['legend-toggle-focus', 'legend-panel-focus']].forEach(([t, panel]) => $(t).addEventListener('click', () => {
     const open = $(panel).hidden;
     (t === 'legend-toggle-b' ? [[t, panel]] : LEGENDS).forEach(([bt, pn]) => {
@@ -743,7 +743,7 @@
         }, mapErrorB);
         st.mapHandleB = mapStB;
         syncNeighbors(mapStB);   // neighboring regions as on the left map (drawn when the map is ready)
-        W.map.setPopulation(mapStB, pcFor('wa'));   // PC: the population layers as on the left map
+        W.map.setPopulation(mapStB, pcFor('wa'));   // The population layers as on the left map
         W.map.setContrast(mapStB, st.labelStyle, st.boundaryStyle);
         mapStB.notify = msg => toast(msg, 6000);
         mapStB.shotName = 'Compare';
@@ -760,7 +760,7 @@
       if (on) W.map.fitView(mapSt);
       else if (singleCamera) { mapSt.map.jumpTo(singleCamera); singleCamera = null; }
     }
-    applyLayout();   // S7: in Compare the charts go under the two maps
+    applyLayout();   // In Compare the charts go under the two maps
   }
   // Marks the right (Compare) map as failed: hides it and its legend and says why.
   function mapErrorB() {
@@ -790,7 +790,7 @@
       nBins: st.nBins, hasSpecies: st.master.hasSpecies }, r));
   }
 
-  // ---- CH: shaded counties (choropleth.js) --------------------------------------------------------------------------
+  // ---- shaded counties (choropleth.js) --------------------------------------------------------------------------
   // While "Shaded counties" is picked, each county is filled by its animals (both directions ticked: the Combined
   // total) in place of the circles; the movement lines still take over while on. Compare's two maps share one set of
   // classes, worked out from both maps' values, so a color means the same number on each.
@@ -872,7 +872,7 @@
     timer = null;
     const t0 = root.performance.now();
     let d = [];
-    // MC: a sidebar change can leave a chart filter without rows (dropped, with a message); the map then draws the
+    // A sidebar change can leave a chart filter without rows (dropped, with a message); the map then draws the
     // sidebar's filters with the species and period chart filters folded in (crossfilter.mapFilters).
     if (st.master) reconcileView('wa', W.summary.mapRows(st.master, waSidebar()) || [], waReconcileCtx());
     const fm = waMapFilters();
@@ -886,7 +886,7 @@
     st.data = d;
     st.amounts = W.scaling.formatR(d.map(r => W.scaling.rRound(r.total_animals)));
     st.liveTooltips = W.aggregate.liveTooltips(d);
-    // CH: Compare's right map first (built below too), so both maps share one set of classes.
+    // Compare's right map first (built below too), so both maps share one set of classes.
     const dRight = st.periodMode === 'compare' ? rightRows() : [];
     st.shade = isShaded() ? shadeMaps(st.periodMode === 'compare' ? [d, dRight] : [d],
       st.periodMode === 'compare' ? [waRawRows(false), waRawRows(true)] : [waRawRows(false)]) : null;
@@ -895,7 +895,7 @@
         shade: st.shade ? { counties: st.shade.maps[0], opacity: st.fillOpacity } : null });
       W.map.setLabels(mapSt, st.labels); W.map.setLines(mapSt, st.lines);
     }
-    // MC: the movement view in place of the circles (left map, with the corridor chart's badges).
+    // The movement view in place of the circles (left map, with the corridor chart's badges).
     st.movement = st.movementOn && st.master ? movementData(movementFilters(fm, st.speciesSub), true) : null;
     if (mapSt && !mapFailed) W.map.setMovement(mapSt, st.movement ? st.movement.view : null);
     st.legend = st.movement ? renderMovementLegend(st.movement, $('legend-panel'))
@@ -913,7 +913,7 @@
           shade: st.shade ? { counties: st.shade.maps[1], opacity: st.fillOpacity } : null });
         W.map.setLabels(mapStB, st.labels); W.map.setLines(mapStB, st.lines);
       }
-      // MC: the right map's movement, from its own filters (no badges: the charts follow the left map).
+      // The right map's movement, from its own filters (no badges: the charts follow the left map).
       st.movementB = st.movementOn && st.master ? movementData(movementFilters(r, r.rawSpecies), false) : null;
       if (mapStB && !mapFailedB) W.map.setMovement(mapStB, st.movementB ? st.movementB.view : null);
       st.legendB = st.movementB ? renderMovementLegend(st.movementB, $('legend-panel-b'))
@@ -929,7 +929,7 @@
     $('compare-refine-note').hidden = !P.refineNote(st);
     st.dataB = dB;
     renderSummaries(d);
-    if (st.view === 'wa') { renderCharts(); renderChips(); }   // S7: the charts follow the left map
+    if (st.view === 'wa') { renderCharts(); renderChips(); }   // The charts follow the left map
     st.version++;
     // Test hooks: the master this drawing used, and the time spent drawing so far (the timing suite reads both).
     st.drawnMaster = st.master;
@@ -955,7 +955,7 @@
     const f = { species: fm.species, years: fm.years, quarters: fm.quarters, keep: fm.keep, direction: st.direction,
       rawSpecies: st.speciesSub, mode: st.mode };
     st.valueBoxes = W.summary.valueBoxes(st.master ? W.summary.summary(st.master, f) : null);
-    // CH: the strip's Mode names the shaded map while it is shaded.
+    // The strip's Mode names the shaded map while it is shaded.
     st.strip = !st.master ? { state: 'none', lines: ['Load a master dataset.'] }
       : W.summary.strip(st.master, Object.assign({}, f, isShaded() ? { mode: 'shaded' } : {}), d);
     if (st.view === 'wa') paintSummaries(st.valueBoxes, st.strip);
@@ -1037,7 +1037,7 @@
     return m && m.nr ? W.map.landColor(m) : W.map.LAND_PAINT['fill-color'];
   };
   const SVG = 'http://www.w3.org/2000/svg';
-  // Nested size circles (S1.1): bottom-aligned, the largest at the back; each value beside its circle's top, moved down
+  // Nested size circles: bottom-aligned, the largest at the back; each value beside its circle's top, moved down
   // where two would be closer than GAP. Returns the SVG and, per value, its label, radius and label height.
   function nestedSizes(values, rs) {
     const GAP = 11, R = Math.max(...rs), base = 2 * R + 1, cx = R + 1, lx = 2 * R + 10;
@@ -1063,13 +1063,13 @@
     });
     return { svg, labels };
   }
-  // The live legend: the circles' part, then the population layers' block while one is drawn (PC).
+  // The live legend: the circles' part, then the population layers' block while one is drawn.
   function renderLegend(d, p, m) {   // returns what it drew (test hook), null without circles
     const drew = st.shade ? renderShadeLegend(d, p, m) : renderCircleLegend(d, p, m);
     pcLegend(p, 'wa');
     return drew;
   }
-  // CH: the shading's legend (one for both Compare maps): the measure and direction, a swatch per class at the fill
+  // The shading's legend (one for both Compare maps): the measure and direction, a swatch per class at the fill
   // opacity over the land as the map shows it, "No movements" with the hatch, and the classes' line.
   function renderShadeLegend(d, p, m) {
     p.textContent = '';
@@ -1153,7 +1153,7 @@
     }
   }
 
-  // ---- National Flow (S4; flow.js, flowmap.js) -------------------------------------------------------------------
+  // ---- National Flow (flow.js, flowmap.js) -------------------------------------------------------------------
   // Map View (CVI's .set_active_map): the active button filled with aria-pressed="true"; the sidebar, map, legend, value
   // boxes and strip of that view only. Nothing is recomputed on a switch; each view keeps its camera, filters, styles
   // and Browse. Play stops when the view is switched.
@@ -1171,9 +1171,9 @@
     $('fit-wa').hidden = !wa; $('fit-focus').hidden = !focus; $('fit-conus').hidden = !flow;
     $('compare-note').hidden = !wa || st.periodMode !== 'compare';
     $('compare-refine-note').hidden = !wa || !P.refineNote(st);
-    syncPngControls();   // S9: the PNG background choices follow the view
-    syncPcControls();   // PC: grayed on National Flow
-    renderMovementNote();   // MC: only on the WA State view
+    syncPngControls();   // The PNG background choices follow the view
+    syncPcControls();   // Grayed on National Flow
+    renderMovementNote();   // Only on the WA State view
     if (flow) {
       if (!flowMap && !flowFailed) startFlow();
       else if (flowMap && !flowFailed) flowMap.map.resize();
@@ -1187,8 +1187,8 @@
       liveMaps().forEach(m => m.map.resize());
       paintSummaries(st.valueBoxes, st.strip);
     }
-    applyLayout();   // S7: the new view's own layout choice and charts
-    renderChips();   // MC: the new view's chart filters
+    applyLayout();   // The new view's own layout choice and charts
+    renderChips();   // The new view's chart filters
   }
 
   // The Flow map and its two bundled state files are loaded the first time the view is chosen.
@@ -1260,7 +1260,7 @@
     $('fl-bins-field').hidden = !(fl.scaling === 'quantile' || fl.scaling === 'natural');
     flOpacity.value = fl.opacity; flMult.value = fl.multiplier; flPalette.value = fl.palette; flSpeed.value = String(fl.speed);
     $('fl-labels').checked = fl.labels; $('fl-lines').checked = fl.lines;
-    // CH: the controls follow "Show states as" (as WA State's): Shading classes in place of Line width scaling, the
+    // The controls follow "Show states as" (as WA State's): Shading classes in place of Line width scaling, the
     // bins shown (more than 5 grayed), Fill opacity in place of Line opacity; Line width, Color palette and Combine species
     // grayed with their reasons.
     const on = fl.flowStyle === 'shaded';
@@ -1395,7 +1395,7 @@
   function recomputeFlow() {
     flTimer = null;
     if (!flowGeo) return;   // the view has not been opened yet (or its files could not be loaded: flowError)
-    if (st.master) reconcileView('flow', FL.mapRows(st.master, flowFilters()) || [],   // MC, as on the WA map
+    if (st.master) reconcileView('flow', FL.mapRows(st.master, flowFilters()) || [],   // As on the WA map
       { pickerEmpty: !(fl.species.length && fl.quarters.length && fl.years.length && fl.direction) });
     const f = W.crossfilter.mapFilters('flow', flowFilters(), st.cf), ctr = FL.centers(flowGeo.centers);
     // req(): a master, the centers, at least one species, quarter and year, and a direction; otherwise nothing is drawn
@@ -1404,11 +1404,11 @@
     fl.data = req ? FL.lines(st.master, f, ctr) : null;
     if (req && !fl.data && st.view === 'flow') toast('No records match current flow map filters.', 4000);
     fl.drawn = FL.draw(fl.data, f);
-    // CH: shaded states in place of the lines.
+    // Shaded states in place of the lines.
     fl.shade = req && fl.flowStyle === 'shaded' ? flowShade(f, ctr, cfState().flow.place) : null;
     if (flowLive()) {
       W.flowmap.draw(flowMap, fl.shade ? null : fl.drawn);
-      W.flowmap.setHighlight(flowMap, cfState().flow.place);   // MC: a state picked in a chart
+      W.flowmap.setHighlight(flowMap, cfState().flow.place);   // A state picked in a chart
       W.flowmap.setShade(flowMap, fl.shade ? { states: fl.shade.states, opacity: fl.fillOpacity } : null);
     }
     fl.legend = fl.flowStyle === 'shaded' ? renderFlowShadeLegend(fl.shade, f, $('legend-panel-flow'))
@@ -1416,10 +1416,10 @@
     fl.valueBoxes = FL.valueBoxes(st.master ? FL.summary(st.master, f, ctr) : null);
     fl.strip = st.master ? FL.strip(f, fl.data) : { state: 'none', lines: ['Load a master dataset.'] };
     if (st.view === 'flow') paintSummaries(fl.valueBoxes, fl.strip);
-    if (st.view === 'flow') { renderCharts(); renderChips(); }   // S7
+    if (st.view === 'flow') { renderCharts(); renderChips(); }
     fl.version++;
   }
-  // CH: the shaded states: the classes of the states' animals (species added together; flow.lines per species
+  // The shaded states: the classes of the states' animals (species added together; flow.lines per species
   // group), each state's class color and hover (its total and each species group's, as CVI's line tooltips), and the
   // states picked in a chart outlined with the others dimmed. Null without a line.
   function flowShade(f, ctr, picked) {
@@ -1496,7 +1496,7 @@
     return lg;
   }
 
-  // ---- County Focus (S5; focus.js, focusmap.js) -------------------------------------------------------------------
+  // ---- County Focus (focus.js, focusmap.js) -------------------------------------------------------------------
   // The County Focus map is made the first time the view is chosen (its renderer, focusmap.js, loaded then); it uses the
   // county outlines the page already has.
   let focusMap = null, focusFailed = false;
@@ -1527,7 +1527,7 @@
       W.map.setContrast(focusMap, fo.labelStyle, fo.boundaryStyle);
       applyFacilities();
       nrFocus.sync(focusMap);   // regions switched on before the map was made
-      W.map.setPopulation(focusMap, pcFor('focus'));   // PC: layers switched on before the map was made
+      W.map.setPopulation(focusMap, pcFor('focus'));   // Layers switched on before the map was made
       focusMap.onBasemapError = focusBasemapError;
       focusMap.onBasemapRecovered = b => { if (B.get(fo.basemap) === b && !focusMap.basemapFailed) $('focus-basemap-status').hidden = true; renderFocusLegend(); };
       if (B.get(fo.basemap)) W.map.setBasemap(focusMap, B.get(fo.basemap));
@@ -1771,12 +1771,12 @@
       focusMap.clearHover(); if (focusMap.clickPopup) { focusMap.clickPopup.remove(); focusMap.clickPopup = null; }
     }
     applyFacilities();
-    if (lookupPage) lookupPage.facilitiesChanged();   // S11: Premise Lookup's facility layers
+    if (lookupPage) lookupPage.facilitiesChanged();   // Premise Lookup's facility layers
     return fo.fac;
   };
   renderFacilities();
   // County Focus style (CVI's intra_* style inputs and hide_cvi_circles), on the Focus map only. Its basemap is its own
-  // (CVI's intra_basemap), the offline county map first (S3); a basemap that cannot load says so on the Focus map.
+  // (CVI's intra_basemap), the offline county map first; a basemap that cannot load says so on the Focus map.
   const foBinsShown = () => { $('fo-bins-field').hidden = !(fo.scaling === 'quantile' || fo.scaling === 'natural'); };
   $('fo-scaling').addEventListener('change', e => { fo.scaling = e.target.value; foBinsShown(); scheduleFocus(); });
   $('fo-bins').addEventListener('change', e => { fo.nBins = Number(e.target.value); scheduleFocus(); });
@@ -1799,7 +1799,7 @@
   // ---- County Focus legend (CVI's map_legend_ui, County Focus branch) ----
   // CVI's prompts and sections: "Premises role" (both swatches always), "Animals per premises", the cluster examples
   // and note, the activity note. Deliberate differences: the role swatches at the circle opacity over
-  // the land under the circles (full strength on a dark basemap), as the WA legend (S1.1); the sizes nested at the radii
+  // the land under the circles (full strength on a dark basemap), as the WA legend; the sizes nested at the radii
   // the map draws (4–24 px, from the circles' own partition: focus.build().legend), no 20 px cap; with Hide CVI circles
   // one line in place of the premises sections; with the premises coordinate columns missing, the strip's reason (CVI:
   // "No data matches current filters.").
@@ -1972,7 +1972,7 @@
   }
   function recomputeFocus() {
     foTimer = null;
-    if (st.master) reconcileView('focus', FO.summaryRows(st.master, focusOpts()) || [],   // MC, as on the WA map
+    if (st.master) reconcileView('focus', FO.summaryRows(st.master, focusOpts()) || [],   // As on the WA map
       { pickerEmpty: !(fo.species.length && fo.quarters.length && fo.years.length && fo.counties.length) });
     const o = W.crossfilter.mapFilters('focus', focusOpts(), st.cf);
     // req(): a master, at least one species, quarter, year and county; otherwise nothing is drawn and nothing said.
@@ -1982,12 +1982,12 @@
       omittedRows: 0, selectedRowIndices: [], premises: [] };
     if (req && !fo.built.premises.length && !fo.built.missingCoordinates.length && !fo.built.omittedRows && st.view === 'focus')
       toast('No records match the selected counties + filters.', 4000);   // CVI's warning
-    // MC: the premises a chart picked (a premises, a county or a corridor) are highlighted, the others dimmed.
+    // The premises a chart picked (a premises, a county or a corridor) are highlighted, the others dimmed.
     const highlight = st.master ? W.crossfilter.focusHighlight(fo.built.premises, st.master.rows, cfState()) : null;
     if (focusLive())
       W.focusmap.draw(focusMap, { premises: fo.built.premises, counties: o.counties, highlight },
         { opacity: fo.opacity });
-    if (focusLive()) W.map.setPopulation(focusMap, pcFor('focus'));   // PC: the names follow the picked counties
+    if (focusLive()) W.map.setPopulation(focusMap, pcFor('focus'));   // The names follow the picked counties
     applyFacilities();
     fo.valueBoxes = st.master
       ? FO.valueBoxes(req ? FO.summary(st.master, o, fo.built) : null, fo.built.missingCoordinates,
@@ -1996,11 +1996,11 @@
     fo.strip = st.master ? FO.strip(o, fo.built) : { state: 'none', lines: ['Load a master dataset.'] };
     renderFocusLegend();
     if (st.view === 'focus') paintSummaries(fo.valueBoxes, fo.strip);
-    if (st.view === 'focus') { renderCharts(); renderChips(); }   // S7
+    if (st.view === 'focus') { renderCharts(); renderChips(); }
     fo.version++;
   }
 
-  // ---- S7: charts and the layout switch (charts.js, chartsvg.js) ------------------------------------------------
+  // ---- charts and the layout switch (charts.js, chartsvg.js) ------------------------------------------------
   // A layout switch above the map in place of CVI's "Show charts" drawer: Map, Map + charts (a column beside the map, or
   // under the maps in narrow windows and in Compare) and Charts. Each view keeps its own choice while the tab is open,
   // Map when the page opens (CVI's drawer starts closed); Reset All leaves it. The charts are computed only while shown,
@@ -2009,8 +2009,8 @@
   // map a county's bar in "Top counties" or "Emerging vs cooling" adds it to Spotlight Counties or removes it (a click,
   // Enter or Space).
   const CH = W.charts, CS = W.chartsvg;
-  let picks = new Map();   // MC: the clickable marks of the charts on screen, by button id (markPick)
-  const chipBar = $('chart-filters');   // MC: the chart filters bar (renderChips)
+  let picks = new Map();   // The clickable marks of the charts on screen, by button id (markPick)
+  const chipBar = $('chart-filters');   // The chart filters bar (renderChips)
   st.layouts = { wa: 'map', flow: 'map', focus: 'map' };
   st.chartMeasure = 'animals';
   st.chartCompare = 'previous';
@@ -2135,7 +2135,7 @@
     row.append(lab, sel);
     return row;
   }
-  // The charts of the view on screen: CVI's, and on WA State while the movement view is on its corridor chart (MC).
+  // The charts of the view on screen: CVI's, and on WA State while the movement view is on its corridor chart.
   const chartIds = () => (st.view === 'wa' && st.movementOn ? CH.CHARTS.wa.concat(['corridors']) : CH.CHARTS[st.view]);
   const cardsKey = () => st.view + (st.view === 'wa' && st.movementOn ? '+movement' : '');
   // Creates an empty card for each chart the view shows, with its table tools.
@@ -2172,7 +2172,7 @@
     const c = st.spotlightChoices.find(x => String(x).trim() === label);
     return c === undefined ? null : c;
   }
-  // MC: each chart counts the sidebar's rows with every chart filter but the one it sets (crossfilter.chartRows); County
+  // Each chart counts the sidebar's rows with every chart filter but the one it sets (crossfilter.chartRows); County
   // Focus's top premises are built from the rows of the other chart filters (crossfilter.premisesRule).
   function chartsNow(opts, ids) {
     const input = chartInput(), cf = cfState(), view = st.view;
@@ -2227,7 +2227,7 @@
     st.chartsVersion++;
   }
   // Click-to-spotlight (WA State map only): the county is added to Spotlight Counties, or removed; the list, the map
-  // (after the usual 250 ms pause) and the charts' highlighting all follow. Since MC the spotlight also filters the
+  // (after the usual 250 ms pause) and the charts' highlighting all follow. The spotlight also filters the
   // other charts.
   function toggleSpot(value) {
     st.spotlight = st.spotlight.indexOf(value) >= 0 ? st.spotlight.filter(v => v !== value) : st.spotlight.concat([value]);
@@ -2238,10 +2238,10 @@
     schedule();
   }
 
-  // ---- MC: chart cross-filtering (crossfilter.js) -----------------------------------------------------------------
+  // ---- chart cross-filtering (crossfilter.js) -----------------------------------------------------------------
   // A click on a bar or point toggles a chart filter of the view on screen: species and period filter the
   // map, value boxes and strip like a sidebar pick; a place, corridor or premises highlights it, and every chart is
-  // filtered by the others' picks. On WA State a county is the spotlight, as since S7. The chip bar above the map lists
+  // filtered by the others' picks. On WA State a county is the spotlight. The chip bar above the map lists
   // them, with a × each and "Clear chart filters"; Reset All and a new file clear them all.
   // The WA State map's sidebar filters (the rows before chart filters).
   function waSidebar() {
@@ -2300,7 +2300,7 @@
     return W.crossfilter.noPickText(st.view, chart, { periodMode: periodModeOf(st.view) });
   }
   // A chart's other marks are faint while values of its own kind are picked (on WA State: while counties are
-  // spotlighted, as in S7).
+  // spotlighted).
   function fadeChart(chart) {
     const kind = W.crossfilter.ownKind(chart.id, st.view);
     return !!kind && cfState()[st.view][kind].length > 0;
@@ -2378,7 +2378,7 @@
     }
     chartFiltersChanged();
   }
-  // ---- MC: the movement view on the WA State map (movement.js) ---------------------------------------------------
+  // ---- the movement view on the WA State map (movement.js) ---------------------------------------------------
   // Lines between WA counties in place of the circles, from the map's rows (species, refine, years and quarters, and
   // the species and period chart filters; the Direction checkboxes do not split it). "Lines shown" picks how many of
   // the busiest pairs are drawn; every pair touching a spotlighted county is drawn and in full color. While it is on,
@@ -2457,7 +2457,7 @@
           : 'The busiest ' + busiest + ' of ' + v.pairsBetween + ' county pairs.';
     const text = lead + ' Lines join county centers; they are not travel routes.';
     p.appendChild(el('div', 'lg-mv-note', text));
-    pcLegend(p, 'wa');   // PC: the population layers' block while one is drawn
+    pcLegend(p, 'wa');   // The population layers' block while one is drawn
     return { lines: v.lines.length, rings: v.rings.length, text };
   }
   // The line under the map while the movement view is on: why Direction does not split it, and the rows left out.
@@ -2480,7 +2480,7 @@
   $('mv-on').addEventListener('change', e => {
     st.movementOn = e.target.checked;
     syncMovementControls();
-    syncShadeControls();   // CH: the shading switch grayed while the lines are on
+    syncShadeControls();   // The shading switch grayed while the lines are on
     pcApply();
     st.cfMessage = null;
     schedule(0);
@@ -2520,7 +2520,7 @@
   });
   chartGrid.addEventListener('focusout', () => { chartTip.hidden = true; });
 
-  // ---- S7: Export & Preview (exports.js, previews.js) ----------------------------------------------------------
+  // ---- Export & Preview (exports.js, previews.js) ----------------------------------------------------------
   // CVI's section with deliberate differences: the three previews and one ZIP download per
   // Export click, all from the rows the active view's map draws ("Refine by species" applied; National Flow Combined
   // without WA-to-WA rows), CVI's messages, and "Exports this session" in place of CVI's "Recent exports". The
@@ -2529,10 +2529,10 @@
   const EX = W.exports, PV = W.previews;
   st.exportHistory = [];
   st.lastExport = null;   // test hook: the last export ({ name, entries, written, errors, bytes, result })
-  st.lastExportCharts = null;   // test hook (MC): the charts the last export or Preview Charts drew
+  st.lastExportCharts = null;   // test hook: the charts the last export or Preview Charts drew
   st.exporting = false;
   const EXPORT_BUTTONS = ['preview-map', 'preview-table', 'preview-stats', 'preview-charts', 'run-export'];
-  // ---- Population context (PC; shared/population.js) ---------------------------------------------------------
+  // ---- Population context (shared/population.js) ---------------------------------------------------------
   // One set of three switches for WA State (both Compare maps, the movement view) and County Focus, all off when the
   // page opens. A layer's file loads the first time its switch is turned on; if it cannot be loaded, the
   // switch turns back off and stays grayed with the message (a copy of the site without that file). On National
@@ -2542,7 +2542,7 @@
   const PC_FLOW_REASON = 'Washington-only layers; not shown on the national map.';
   const PC_FILL_REASON = 'Population density cannot be shown over a county fill; switch to Circles.';
   // What the maps draw now: each layer switched on whose file is loaded.
-  // CH: population density is not drawn on WA State while its counties are shaded (two fills cannot be told apart).
+  // Population density is not drawn on WA State while its counties are shaded (two fills cannot be told apart).
   function pcDrawn(view) {
     return { cities: pc.on.cities && !!PN.loaded('cities'), places: pc.on.places && !!PN.loaded('places'),
       density: pc.on.density && !!PN.loaded('density') && !((view || st.view) === 'wa' && isShaded()) };
@@ -2556,7 +2556,7 @@
       ? root.CVIWA_GEO.counties.features.filter(f => fo.counties.indexOf(f.properties.name) >= 0) : null;
     return { on: pcDrawn(view), ramp: PN.DEFAULT_RAMP, names: counties ? { min: 0, counties } : { min: 10000 } };
   }
-  // The branded PNG's input: null while nothing is drawn (the S9 picture unchanged), never on National Flow.
+  // The branded PNG's input: null while nothing is drawn (the branded picture unchanged), never on National Flow.
   function pcInput() {
     if (!PN || st.view === 'flow' || !pcAny(pcDrawn(st.view))) return null;
     return { on: pcDrawn(st.view), ramp: PN.DEFAULT_RAMP };
@@ -2572,7 +2572,7 @@
   function syncPcControls() {
     if (!PN) { $('pc-block').hidden = true; return; }
     const flow = st.view === 'flow';
-    const fill = st.view === 'wa' && isShaded();   // CH
+    const fill = st.view === 'wa' && isShaded();
     doc.querySelectorAll('#pc-block .pc-on').forEach(b => {
       const l = b.dataset.layer;
       b.disabled = flow || !!pc.missing[l] || (l === 'density' && fill);
@@ -2611,7 +2611,7 @@
   });
   syncPcControls();
   // The live legend's block (index.html .lg-pc-*): the outline entries and the density classes, as drawn now.
-  // into (County Focus, 2.2): makes the group the rows go into, given the number of layers, in place of the divider
+  // into (County Focus): makes the group the rows go into, given the number of layers, in place of the divider
   // and heading.
   function pcLegend(p, view, into) {
     if (!PN || view === 'flow') return;
@@ -2656,7 +2656,7 @@
 
   // The active view's filters in exports.js's terms, the rows its map draws (both copies of a WA-to-WA movement) and
   // its aggregated rows (circles, lines or premises), computed now from the current choices. With a filter left
-  // empty the map draws nothing, so there are no rows. MC: the filters are the map's, with the species and period
+  // empty the map draws nothing, so there are no rows. the filters are the map's, with the species and period
   // chart filters folded in (crossfilter.mapFilters; places, corridors and premises only highlight, so they take no
   // rows out of the files), and f.chartFilters names every chart filter on (the chip bar's text) for the Stats text,
   // export_params.json and the chart captions.
@@ -2694,11 +2694,11 @@
     const per = st.view === 'wa' ? st : st.view === 'flow' ? fl : fo;
     return { view: st.view, speciesChoices: st.master.speciesChoices, yearChoices: st.master.yearChoices.slice(),
       opts: { measure: st.chartMeasure, compare: st.chartCompare, years: per.years.map(String), quarters: per.quarters.slice() },
-      // S9: the branded map's choices and the PNG settings, also taken at the click.
+      // The branded map's choices and the PNG settings, also taken at the click.
       branded: brandedChoices(),
       png: { background: st.view === 'flow' ? 'standard' : $('export-background').value, quality: $('export-quality').value,
         resolution: $('export-resolution').value },
-      // S10: the GIF's frame interval ("quarter" or "year").
+      // The GIF's frame interval ("quarter" or "year").
       gifBy: $('export-gif-by').value };
   }
   const pngDpi = (ch, kind) => (ch.png.resolution === 'high' ? 300 : kind === 'map' ? 200 : 150);
@@ -2713,7 +2713,7 @@
       shape: l.shape,
       points: l.points.map(q => ({ name: q.name, lon: q.lon, lat: q.lat })) }));
   }
-  // The neighboring regions switched on for the WA State map, as drawn (NR).
+  // The neighboring regions switched on for the WA State map, as drawn.
   function brandedRegions() {
     const RGS = root.WSDA.regions;
     if (!RGS) return [];
@@ -2723,7 +2723,7 @@
         statement: e.statement || null };
     });
   }
-  // CH: the shaded map's choices at the click (null while the view draws circles or lines).
+  // The shaded map's choices at the click (null while the view draws circles or lines).
   function shadeChoice() {
     if (st.view === 'wa' && isShaded()) {
       return { view: 'wa', measure: st.shadeMeasure, method: st.shadeClasses, nBins: st.nBins, opacity: st.fillOpacity };
@@ -2761,7 +2761,7 @@
   }
   // The charts an export writes, as PNGs with the caption and footer; a chart that cannot be drawn is
   // listed in errors and the others are kept. Which charts: CVI's export set for the rows the map draws
-  // (charts.chartsFor), plus the corridor chart while the movement view is on. MC: each is counted as on the screen
+  // (charts.chartsFor), plus the corridor chart while the movement view is on. each is counted as on the screen
   // (chartsNow: the sidebar's rows with every chart filter but its own), and a chart whose own kind has picks keeps
   // all its bars with the others faint. Everything is taken here, before the first await, so at the click.
   async function exportCharts(inp, ch, now) {
@@ -2795,7 +2795,7 @@
     }
     return { charts, errors };
   }
-  // ── The branded map (S9) ──────────────────────────────────────────────────────────────────────────────────
+  // ── The branded map ──────────────────────────────────────────────────────────────────────────────────
   // The clicked view's branded page, drawn from the export's own numbers (inp: the rows, lines or premises the map
   // draws) and the choices taken at the click, as a PNG at the chosen resolution. CVI's message when there is
   // nothing to draw. Returns { pictures: [{ name, blob, alt }], errors }.
@@ -2963,7 +2963,7 @@
   });
   $('export-names-clear').addEventListener('click', () => { st.nameLayers = []; renderNameMarkers(); });
 
-  // ── The time-series GIF (S10 on National Flow; WA State and County Focus) ──────────────────────────────────────────
+  // ── The time-series GIF (on National Flow, WA State and County Focus) ──────────────────────────────────────────
   // The frames and every choice are fixed at the click (gifBuild); building, drawing and writing each page (gifFile)
   // shows "GIF frame 3 of 12: 2024-Q3" with a Cancel button, which stops the whole export. Returns { name, prepared }
   // (National Flow), { name, view, fr, input, streets, notices } (the two other views, prepared in gifFile) or
@@ -3099,7 +3099,7 @@
       yearChoices: st.master.yearChoices });
     PV.showStats(EX.statsPreview(st.view, f, inp.rows, inp.agg, new Date()));
   });
-  // Preview Map (S9): the branded PNG the export would write, in a dialog; grayed and "Drawing…" meanwhile.
+  // Preview Map: the branded PNG the export would write, in a dialog; grayed and "Drawing…" meanwhile.
   $('preview-map').addEventListener('click', async () => {
     if (st.exporting || previewBlocked()) return;
     const inp = exportInputs();
@@ -3278,7 +3278,7 @@
   renderAll();
   renderSummaries([]);
 
-  // ---- S11: Maps / Premise Lookup ---------------------------------------------------------------------------------
+  // ---- Maps / Premise Lookup ---------------------------------------------------------------------------------
   // Premise Lookup hides the Maps side (Map View, its sections, the maps, charts, boxes and strip) and shows its own;
   // the Master dataset box stays, shared. Back on Maps, the view on screen is as it was (playing Browse stops).
   st.tool = 'maps';   // test hook
@@ -3302,7 +3302,7 @@
   doc.querySelectorAll('.tool-switch [data-tool]').forEach(b => b.addEventListener('click', () => {
     setTool(b.getAttribute('data-tool'));
   }));
-  // S11: the facility files the page holds (County Focus's, from the hand-off) and the master's file name.
+  // The facility files the page holds (County Focus's, from the hand-off) and the master's file name.
   lookupPage = W.lookup.init({ master: () => st.master, loading: () => st.loading, loadScript, watchFile, geo: root.CVIWA_GEO,
     facilities: () => ({ prepared: fo.fac.prepared, reason: k => facReason(fo.fac.layers[k]) }),
     masterName: () => (st.master ? st.masterName || '' : ''), synthetic: () => !!(st.master && st.synthetic) });

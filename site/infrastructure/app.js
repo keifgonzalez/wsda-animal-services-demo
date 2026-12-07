@@ -778,7 +778,7 @@
     if (types.includes('Files')) $('load-fold').open = true;
   });
 
-  // ---- Export & Preview (S9) -------------------------------------------------------------------------------------
+  // ---- Export & Preview -------------------------------------------------------------------------------------
   // CVI's Facilities PNG: Branded or Report, Density or Locations, drawn by the page (infrastructure/branded.js) from
   // the layers, county and attribute filters and CVI activity shown, with every choice taken at the click.
   const IB = W.infrastructureBranded, BR = W.branded, PV = C.previews;

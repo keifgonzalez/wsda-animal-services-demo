@@ -5,7 +5,7 @@
  * so a mistake in a new type file shows as soon as the page or the unit suite loads it.
  *
  * add(type) -> the checked type (a frozen copy); throws a TypeError naming the type and the field
- * problems() -> each type file whose type was refused: { file, message } (2.8), for the page's red notice. files() ->
+ * problems() -> each type file whose type was refused: { file, message }, for the page's red notice. files() ->
  *   every type file that called add, refused or not; a type file the page lists that never did could not be read
  * list() -> the types, in the order their files were loaded; the first is the default
  * get(id) -> a type, or null
@@ -20,11 +20,13 @@
  * hasWord(textLower, word) -> true when the word starts a word of the text ("h5" in "h5n1", "pig" in "pigeon", but
  *   not "cat" in "bobcat"): the one word rule for disease and species words, used by rules.js too. wordStarts(textLower,
  *   word) -> where it does, [] when nowhere.
- * COLUMN_DEFAULTS: the column names a type gets for a role it does not list (E1a's names for id, detected and
- *   disease), so a file in E1a's form still reads under any type.
- * KINDS: the kinds of animal a type gets when it names none (2.8): one kind, "Animals", counted as "animals"; a type
+ * COLUMN_DEFAULTS: the column names a type gets for a role it does not list (the default names for id, detected and
+ *   disease), so a file with the default names still reads under any type.
+ * KINDS: the kinds of animal a type gets when it names none: one kind, "Animals", counted as "animals"; a type
  *   without a title gets its name in capitals with "RESPONSE MAP".
- * QUARANTINE_VALUES: the quarantine status values a type gets when it names none ("Under quarantine", "Released"). */
+ * QUARANTINE_VALUES: the quarantine status values a type gets when it names none ("Under quarantine", "Released").
+ * SCREEN_ONLY: the premises columns a type gets when it names none (screenOnly: name Premises, address Address, city
+ *   City), read for the By-positive tab and the hover only. */
 (function (root) {
   'use strict';
   const types = [];
@@ -32,11 +34,14 @@
   const APPLY = ['open', 'confirmed'];
   const SOURCES = ['rings', 'file'];
   const UNITS = ['km', 'mi'];
-  // The column roles a type may name, and E1a's names used when it names none.
+  // The column roles a type may name, and the default names used when it names none.
   const COLUMN_DEFAULTS = { id: ['AnimalDiseaseReportId'], detected: ['Detection Date'], disease: ['Disease Name'],
     status: [], quarantine: [], quarantineStatus: [], flockType: [], inventory: [], shown: [] };
   const KINDS = [{ key: 'animals', label: 'Animals', word: 'animals', words: [], weak: [], nameEach: false }];
   const QUARANTINE_VALUES = { under: ['under quarantine', 'quarantined', 'in quarantine'], released: ['released', 'lifted'] };
+  // The positive's own premises name, address and town: read for the screen only (the By-positive tab and the hover),
+  // so these may name an address or premise column; never a table, an export, a picture or the report.
+  const SCREEN_ONLY = { name: ['Premises'], address: ['Address'], city: ['City'] };
   // A column whose name holds one of these words is never read (the same words as rules.js PRIVATE).
   const PRIVATE = /address|location|street|premise/i;
 
@@ -84,11 +89,11 @@
     const out = { id: t.id, name: text(t.name, 'name', fail), diseaseWords: words(t.diseaseWords, 'diseaseWords', fail) };
     // The map picture's title: the type's own, else its name in capitals with "RESPONSE MAP".
     out.title = t.title === undefined ? out.name.toUpperCase() + ' RESPONSE MAP' : text(t.title, 'title', fail);
-    // The kinds of animal (2.8): each kind's key, label, count word, species words and whether its species are
+    // The kinds of animal: each kind's key, label, count word, species words and whether its species are
     // counted each by its own word. Every kind but the last needs a species word; a word in two kinds is refused (the
-    // first would always win). 2.7's inventoryWord and countedApart are refused with a word on what replaced them.
+    // first would always win). The old inventoryWord and countedApart are refused with a word on what replaced them.
     for (const old of ['inventoryWord', 'countedApart']) {
-      if (t[old] !== undefined) fail(old, 'left out: the animals are listed in "kinds" (2.8; see the top of types/hpai.js)');
+      if (t[old] !== undefined) fail(old, 'left out: the animals are listed in "kinds" (see the top of types/hpai.js)');
     }
     const kinds = t.kinds === undefined ? KINDS : t.kinds;
     if (!Array.isArray(kinds) || !kinds.length) fail('kinds', 'a list of one or more kinds of animal');
@@ -99,7 +104,7 @@
       const label = text(k.label, at + '.label', fail);
       if (k.nameEach !== undefined && typeof k.nameEach !== 'boolean') fail(at + '.nameEach', 'true or false');
       const own = last && (k.words === undefined || (Array.isArray(k.words) && !k.words.length)) ? [] : words(k.words, at + '.words', fail);
-      // Weak words (2.9.1): some of the kind's own words that name it only when no other kind is named ("flock").
+      // Weak words: some of the kind's own words that name it only when no other kind is named ("flock").
       const weak = k.weak === undefined || (Array.isArray(k.weak) && !k.weak.length) ? [] : words(k.weak, at + '.weak', fail);
       const stray = weak.find(w => !own.includes(w));
       if (stray !== undefined) fail(at + '.weak', `words from this kind's own "words" ("${stray}" is not one)`);
@@ -138,6 +143,18 @@
       released: words(q.released, 'quarantineValues.released', fail) };
     const both = out.quarantineValues.under.find(w => out.quarantineValues.released.includes(w));
     if (both) fail('quarantineValues', `different words for under quarantine and released ("${both}" is in both)`);
+
+    // The screen-only premises columns: a list of names for each of name, address and city ([] for none).
+    const so = t.screenOnly === undefined ? SCREEN_ONLY : t.screenOnly;
+    if (!so || typeof so !== 'object' || Array.isArray(so)) fail('screenOnly', 'the premises columns for name, address and city, in { }');
+    const soUnknown = Object.keys(so).find(k => !(k in SCREEN_ONLY));
+    if (soUnknown) fail('screenOnly', `roles among name, address, city (not "${soUnknown}")`);
+    out.screenOnly = {};
+    for (const k of Object.keys(SCREEN_ONLY)) {
+      const v = so[k] === undefined ? SCREEN_ONLY[k] : so[k];
+      if (!Array.isArray(v) || v.some(n => typeof n !== 'string' || !n.trim())) fail('screenOnly.' + k, 'a list of column names ([] for none)');
+      out.screenOnly[k] = v.map(n => n.trim());
+    }
 
     const c = t.closed;
     if (!c || typeof c !== 'object') fail('closed', 'a column and its values, in { }');
@@ -195,7 +212,7 @@
       return { label: text(k.label, `links[${i}].label`, fail), url };
     });
 
-    // The printed update (2.9, E2): optional; a type without it has no Report view.
+    // The printed update: optional; a type without it has no Report view.
     out.report = t.report === undefined ? null : report(t.report, out.kinds, fail);
     return out;
   }
@@ -254,7 +271,7 @@
       page2: r.page2 === undefined ? null : page2(r.page2, https, link, fail)
     };
   }
-  // Page 2's words (2.9; types/hpai.js says what each is): the sources, WADDL's sentence and categories, the "Report
+  // Page 2's words (types/hpai.js says what each is): the sources, WADDL's sentence and categories, the "Report
   // sick birds" box and the link lists, each a name and its links. A list's link may also be a mailto: address.
   function page2(p, https, link, fail) {
     const at = 'report.page2';
@@ -360,5 +377,5 @@
 
   root.WSDA = root.WSDA || {};
   root.WSDA.emergencyTypes = { add, list, get, problems: problemsOf, files: filesOf, pick, statusOf, isClosed, quarantineStatusOf, check, hasWord, wordStarts, COLUMN_DEFAULTS,
-    KINDS, QUARANTINE_VALUES };
+    KINDS, QUARANTINE_VALUES, SCREEN_ONLY };
 })(typeof window !== 'undefined' ? window : globalThis);

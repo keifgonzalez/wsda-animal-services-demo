@@ -1,7 +1,7 @@
 /* Population context: three context layers that come with the site, not from the user's files. They change no count,
  * statistic or class on any map; they only add a picture underneath, legend entries and credits. Shared by every
- * profile (it knows no page): the CVI page and the Infrastructure dashboard now, Premise Lookup (S11) and the Emergency
- * dashboard later.
+ * profile (it knows no page): the CVI page (also Premise Lookup), the Infrastructure dashboard and the Emergency
+ * dashboard.
  *
  *   cities   City limits (WA Department of Revenue, current), with each city's 2020 Census population
  *            (geo/citylimits-wa.js, window.WSDA_CITYLIMITS)
@@ -46,7 +46,7 @@
  * hoverLines(layer, properties) -> the live map's hover text, one string per line; layer: 'cities', 'places' or
  *   'density'
  * exportParams(on) -> what export_params.json records: each switch and each data file's source and date
- * placeAt(lon, lat) -> { name, kind ('city' or 'cdp'), geoid } or null (S11): the city limits holding the point, else
+ * placeAt(lon, lat) -> { name, kind ('city' or 'cdp'), geoid } or null: the city limits holding the point, else
  *   the census-designated place; needs the cities and places files loaded
  */
 (function (root) {
@@ -220,7 +220,7 @@
     return { cities, places };
   }
 
-  // S11 (Premise Lookup's place column): the city or census-designated place that holds a point. City limits (the
+  // Premise Lookup's place column: the city or census-designated place that holds a point. City limits (the
   // Department of Revenue's, current) come first; outside them, the Census's census-designated places (whole, as
   // published for 2020). Needs both files loaded (load('cities') and load('places')); null when neither holds it.
   function placeAt(lon, lat) {

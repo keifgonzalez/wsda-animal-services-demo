@@ -1,8 +1,9 @@
-/* Name markers on the branded PNGs (S9): facility names printed next to their markers, kept apart, with a
+/* Name markers on the branded PNGs: facility names printed next to their markers, kept apart, with a
  * thin leader line when a name has to move away from its marker. CVI does this with ggrepel's geom_text_repel
  * (static_map_renderer.R 1263-1283: italic, ggplot2 size 2.6, the layer's darker label color, a white halo, gray
  * leader lines 0.25 wide); the page uses its own placement, so the places differ while the names, wrapping, colors
- * and markers are CVI's. Used by County Focus now and the Infrastructure dashboard's Facilities PNG later.
+ * and markers are CVI's. Used by County Focus, the Infrastructure dashboard's Facilities PNG and the Emergency
+ * dashboard.
  * Pure: page points in, places out (uses branded.js's text widths). */
 (function (root) {
   'use strict';

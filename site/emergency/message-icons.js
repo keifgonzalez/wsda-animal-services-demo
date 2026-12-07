@@ -1,4 +1,4 @@
-/* The key messages' icons (2.9), for the Report's cards and the form's icon list, in two styles, one for the whole
+/* The key messages' icons, for the Report's cards and the form's icon list, in two styles, one for the whole
  * report (the form's "Icon style: Filled | Outline", Filled by default):
  *   filled   OCHA Humanitarian Icons v2 (CC0 1.0, public domain; github.com/UN-OCHA/humanitarian-icons) where it has
  *            the icon, then Phosphor Icons' fill weight (@phosphor-icons/core 2.1.1, MIT), then Healthicons' filled

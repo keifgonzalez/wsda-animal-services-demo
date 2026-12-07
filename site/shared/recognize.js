@@ -1,4 +1,4 @@
-/* Dataset recognition (F1). Decides which of the user's files is which dataset of a profile's dataset list
+/* Dataset recognition. Decides which of the user's files is which dataset of a profile's dataset list
  * (e.g. site/cvi/datasets.js), using only the files' header rows. Nothing leaves the browser.
  *
  * Order, for each CSV file:
@@ -10,7 +10,7 @@
  *   3. Tie-break by recommended file name (case-insensitive), then by the dataset's own name column (facility
  *      layers). Facility layers share generic columns, so an unclear name leaves the file "not used" with a plain
  *      reason.
- * Zone files (Phase C, the Emergency dashboard): a profile with a dataset of kind 'zone' takes the GeoJSON and KML
+ * Zone files (the Emergency dashboard): a profile with a dataset of kind 'zone' takes the GeoJSON and KML
  * files named in its "extensions" as that dataset, by their extension (bundle.json still ranks first); they have no
  * header row and are read by shared/zones.js on the page. For such a profile a shapefile's parts (.shp, .dbf and the
  * like, as a zipped shapefile arrives unpacked from a bundle) get a reason saying to load the zipped shapefile on the

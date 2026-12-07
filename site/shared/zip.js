@@ -1,4 +1,4 @@
-/* ZIP reader for user-supplied bundles (F1). Network-free and dependency-free: reads the archive's central
+/* ZIP reader for user-supplied bundles. Network-free and dependency-free: reads the archive's central
  * directory with Blob.slice(), and inflates "deflate" entries with the browser's built-in
  * DecompressionStream('deflate-raw'). Supports stored (method 0) and deflate (method 8) entries, which is what
  * Windows Explorer "Send to > Compressed folder", macOS Finder "Compress" and common tools write by default.

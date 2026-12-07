@@ -329,7 +329,7 @@
     return out;
   }
 
-  // f: the view's filters { species, years, quarters, direction, counties (Focus), chartFilters (MC: the chip bar's
+  // f: the view's filters { species, years, quarters, direction, counties (Focus), chartFilters (the chip bar's
   // texts), compare (the charts' "Compare with" choice) }; rows: the rows the map draws (both copies of a WA-to-WA
   // movement); aggRows: the map's aggregated rows; now: the time shown.
   function statsLines(view, f, rows, aggRows, now) {
@@ -350,7 +350,7 @@
       '  Quarters:  ' + quarterLabel(f.quarters)];
     if (focus) lines.push('  Focus counties: ' + f.counties.join(', '));
     lines.push('  Direction: ' + dir.join(', '));
-    // MC: the chart filters on, after CVI's lines (a deliberate addition; none, none written).
+    // The chart filters on, after CVI's lines (a deliberate addition; none, none written).
     if (f.chartFilters && f.chartFilters.length) lines.push('  Chart filters: ' + f.chartFilters.join('; '));
     const animalsLabel = focus ? 'Total animal activity' : 'Total animals';
     lines.push('', 'SUMMARY',
@@ -477,12 +477,12 @@
   }
   // The parameters CVI writes, in its order. formats: what was exported ('csv', 'summary_csv', 'charts');
   // layersOn (County Focus): every facility layer switched on, manifest layers included; nameLayers
-  // (S9): the layers picked under "Name markers in PNG", joined by ", " as CVI writes them. MC: with chart
-  // filters on, "chart_filters" lists them (the chip bar's texts) before "exported_at" (a deliberate addition). S9:
-  // with the branded map exported, its choices (opts.png: background, quality, resolution), and with only charts
+  // The layers picked under "Name markers in PNG", joined by ", " as CVI writes them. With chart
+  // filters on, "chart_filters" lists them (the chip bar's texts) before "exported_at" (a deliberate addition). With
+  // the branded map exported, its choices (opts.png: background, quality, resolution), and with only charts
   // at High resolution "png_resolution": "high", also before "exported_at" (deliberate additions; an export of CVI's
-  // formats at Standard keeps CVI's file exactly). S10: with the GIF, its frame interval ("gif_frame_interval").
-  // PC: with a population layer drawn on the map (opts.population: population.js exportParams), the layers drawn
+  // formats at Standard keeps CVI's file exactly). With the GIF, its frame interval ("gif_frame_interval").
+  // With a population layer drawn on the map (opts.population: population.js exportParams), the layers drawn
   // ("population_layers") and each one's source with its date ("population_sources"), before "exported_at"
   // (deliberate additions; nothing is added while every layer is off). The coordinate system ("coordinates") and,
   // from the synthetic sample, "data_note": see mapParams.
@@ -510,7 +510,7 @@
     }
     if (formats.includes('branded_gif')) p.gif_frame_interval = opts.gifBy || 'quarter';
     shadeParams(p, opts.shade, formats);
-    // PC: the population layers only when the export holds the branded map that draws them.
+    // The population layers only when the export holds the branded map that draws them.
     populationParams(p, formats.includes('branded_png') ? opts.population : null);
     mapParams(p, { synthetic: opts.synthetic });
     p.exported_at = localTime(now);
@@ -529,7 +529,7 @@
     if (o.synthetic) p.data_note = SYNTHETIC_NOTE;
   }
 
-  // CH: the shaded map ("map_style": "shaded", its measure, classes and breaks); nothing while the map draws circles
+  // The shaded map ("map_style": "shaded", its measure, classes and breaks); nothing while the map draws circles
   // or lines, so CVI's file is unchanged then (deliberate additions, as the PNG's). sh: { measure, method, nBins,
   // cls (choropleth.classify's: the view's, which the PNG draws), gifCls (the GIF's, shared by its frames) }, or null.
   // The GIF's frames take their classes from every frame's own values, not the view's, so an export
@@ -552,8 +552,8 @@
     }
   }
 
-  // PC: the population layers drawn ("population_layers") and each one's source with its date ("population_sources");
-  // nothing while every layer is off. pop: population.js exportParams, or null. Shared with Premise Lookup (S11).
+  // The population layers drawn ("population_layers") and each one's source with its date ("population_sources");
+  // nothing while every layer is off. pop: population.js exportParams, or null. Shared with Premise Lookup.
   function populationParams(p, pop) {
     if (!pop || !(pop.city_limits || pop.population_centers || pop.population_density)) return;
     p.population_layers = ['city_limits', 'population_centers', 'population_density'].filter(k => pop[k]);
@@ -592,8 +592,8 @@
   // ── The ZIP ────────────────────────────────────────────────────────────────────────────────────────────────
   // The files of one export inside a folder of the export's name, in the order CVI writes them, and the lines of
   // the result: each file written, as CVI lists them. parts: { filteredRows ({ text, rows }), summaryTable (text),
-  // charts ([{ name, bytes }]), branded ([{ name, bytes }]: the branded map PNG, two in Compare; S9), gif ({ name,
-  // bytes }: the time-series GIF; S10), params (text) };
+  // charts ([{ name, bytes }]), branded ([{ name, bytes }]: the branded map PNG, two in Compare), gif ({ name,
+  // bytes }: the time-series GIF), params (text) };
   // any part may be missing. errors: what failed, as "<file>: <reason>".
   // The folder and charts/ are written as entries of their own, so every unzip tool makes them even when empty.
   function zipEntries(folder, parts) {
@@ -614,7 +614,7 @@
   // The result shown under the Export button: where the file went and what is in it (CVI names the
   // folder it wrote), or the partial result with what failed (CVI's wording). A page cannot tell whether the
   // browser saved the file (a browser setting or IT policy can block downloads), so the line says what to suspect.
-  // notices (S9): what was drawn differently from the choices (a PNG background that could not be loaded), after
+  // notices: what was drawn differently from the choices (a PNG background that could not be loaded), after
   // the other lines.
   function exportResult(zipName, written, errors, notices) {
     const extra = notices || [];

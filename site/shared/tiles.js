@@ -1,4 +1,4 @@
-/* PNG backgrounds for the branded map exports (S9; CVI shiny/R/tile_basemap.R, "TB" below, and
+/* PNG backgrounds for the branded map exports (CVI shiny/R/tile_basemap.R, "TB" below, and
  * the themes of static_map_renderer.R). CVI's three tile backgrounds come from Esri's services on
  * server.arcgisonline.com (already allowed by the page's Content Security Policy): first one "export" image of the
  * map's box (TB 137-198), and when that fails, the service's tiles at CVI's zoom stitched together (TB 200-288).

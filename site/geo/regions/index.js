@@ -1,6 +1,6 @@
 /* Neighboring regions: the list read by shared/regions.js, in the order the switches show them (alphabetical). Data
- * only: adding a region is its file from build/derive_regions.R (with an entry in that script and in
- * tests/oracle/nr_regions_check.R) and one entry here.
+ * only: adding a region is its file from build/derive_regions.R (with an entry in that script and in WSDA's
+ * region check) and one entry here.
  *   id, name, code (as rows write the state or province), country, countiesLabel (its switch), file (from the site
  *   folder), count (counties in the file), bbox (lon/lat box the file must lie in), suffixes (dropped from a county
  *   name for its key, as "County" in master.js), anchor (where its name is shown: a fixed point near Washington,

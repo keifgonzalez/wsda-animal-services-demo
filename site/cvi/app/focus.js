@@ -65,7 +65,7 @@
   // A row's premises as build() groups it (CVI's .grp, the same rule as in build()): the farm entity id at the row's
   // counted end when there is one, else its coordinates, after the direction, as the map draws importers and
   // exporters apart; null for a row with no direction. The chart filters use it to find a premises' rows
-  // (crossfilter.js); the MC unit suite checks it against build()'s groups.
+  // (crossfilter.js); the unit suite checks it against build()'s groups.
   function groupKey(r, end) {
     const eid = text(r['farm_entity_id_' + end.toLowerCase()]);
     if (nonblank(eid)) return 'e:' + eid.trim();
@@ -252,7 +252,7 @@
   // ── Page defaults and fit (CVI's County Focus inputs and fit_intrastate) ───────────────────────────────────────
   // CVI's defaults (its control definitions and reset_filters): no counties, Combined, Overlapping, every species group,
   // no refine, every year and quarter, Logarithmic with 5 bins, 80% opacity, county labels and outlines on, Auto label
-  // and boundary styles, circles shown. Basemap: the page's offline map (S3, a deliberate difference).
+  // and boundary styles, circles shown. Basemap: the page's offline map (a deliberate difference).
   function resetDefaults(master) {
     return { counties: [], direction: 'combined', mode: 'overlap', species: master ? master.speciesChoices.slice() : [],
       speciesSub: [], years: master ? master.yearChoices.slice() : [], quarters: ['Q1', 'Q2', 'Q3', 'Q4'],

@@ -43,7 +43,7 @@ SOURCES <- list(
                                    "(https://open.canada.ca/en/open-government-licence-canada).")))
 # bbox: the extent each region must lie in (lon/lat), a check on the filter and the transformation.
 # suffixes: dropped from a county name for its key, as master.js drops " County" (case and spacing ignored); the same
-# list as the region's entry in geo/regions/index.js (the NR unit tests check each file's keys against it).
+# list as the region's entry in geo/regions/index.js (the unit tests check each file's keys against it).
 REGIONS <- list(
   bc = list(name = "British Columbia", code = "BC", source = "statcan", filter = "59", count = 29L,
             bbox = c(-139.1, 48.2, -114.0, 60.01), suffixes = c("Regional District", "Regional Municipality", "Region"),

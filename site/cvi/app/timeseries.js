@@ -1,4 +1,4 @@
-/* The National Flow time-series GIF (S9 with S10): one branded Flow page per period, drawn by the same
+/* The National Flow time-series GIF: one branded Flow page per period, drawn by the same
  * code as the branded PNG (brandedmaps.flow), written by the page's own GIF writer (shared/gif.js).
  *
  * As CVI's render_branded_flow_map_gif (CVI shiny/R/static_map_renderer.R 2379-2525, "SMR"): frames by year
@@ -154,7 +154,7 @@
     const scale = o.sharedScale && fr.frames.length
       ? BM().flowScale([].concat(...fr.frames.map(x => x.lines.map(a => a.total_animals))), fr.frames[0].f)
       : undefined;
-    // CH: shaded states take one set of classes from every frame's state totals (a color means the same number in
+    // Shaded states take one set of classes from every frame's state totals (a color means the same number in
     // every frame).
     const shade = input.shade && o.sharedScale && fr.frames.length
       ? Object.assign({}, input.shade, { cls: root.CVIWA.choropleth.stateClasses(fr.frames.map(x => x.lines),
@@ -284,7 +284,7 @@
       frames = shared.frames;
       scale = shared.scale;
     }
-    // CH: shaded counties take one set of classes from every frame's values, so a color means the same number in
+    // Shaded counties take one set of classes from every frame's values, so a color means the same number in
     // every frame (in place of the circles' shared scale; the names are every county's, the same in every frame).
     let shade = input.shade;
     if (view === 'wa' && shade && o.sharedScale && frames.length) {

@@ -37,7 +37,7 @@
   // White lines between the shaded places, on the live maps and the PNGs.
   const LINE = '#ffffff';
   // The outline of a spotlit county (WA State) or a state picked in a chart (National Flow): white, wider than the
-  // county lines (white for now; to revisit, docs/FUTURE_ENHANCEMENTS.md entry 7). Widths: live maps in pixels,
+  // county lines (white too). Widths: live maps in pixels,
   // PNGs in ggplot2 line widths.
   const OUTLINE = { color: '#ffffff', live: 3, png: 2.0 };
   const FILL_OPACITY = '0.8';   // the default fill opacity, 80%

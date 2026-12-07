@@ -1,9 +1,11 @@
-/* Emergency Response, the HPAI update's figures (2.9, E2): pure, on the read rules.js gives (readPositives), so the
- * unit suite and the R reference (tests/oracle/em_oracle.R) check them directly. The Report view's printed pages and
+/* Emergency Response, the HPAI update's figures: pure, on the read rules.js gives (readPositives), so the
+ * unit suite and the R reference (an R script in WSDA's tests) check them directly. The Report view's printed pages and
  * its "Figures" read only these, so the two always agree.
  *
  * The update counts differently from the rest of the page (the agency's own counting for the update; the original PDF the
  * source of truth when in doubt):
+ *   - Washington's rows only (rules.js placeOf: State, then County, then the point); the rows outside are
+ *     counted apart and named in one line under page 1's source line;
  *   - every row is a case, mapped or not: a row without a map point counts in the totals and in the county its County
  *     column names, and is left off only the map; a row with neither a point nor a County is "county not given";
  *   - a row detected after the report's date is left out (so a past month's update reads as it did then); a row
@@ -32,7 +34,11 @@
  *     zones { active (the active rows with a map point: each has zones), counties },
  *     twice { premises, rows } (map points with more than one row: a premises detected more than once),
  *     blankOther: [{ id, county, typed }] (rows counted with no species whose type names another animal, rules.js
- *       blankOtherOf: counted as the first kind; 2.9.1) }
+ *       blankOtherOf: counted as the first kind),
+ *     outside { rows, closedRows, cases, active, activePlaces, closedPlaces ([[place, n]]) } (the rows outside Washington,
+ *       rules.js placeOf, never in the figures above), unknownStates (rules.js unknownStateLine, or null), countyChecks (rules.js countyCheckLine, or null), stateChecks (rules.js stateCheckLine, or null) }
+ *   outsideLine(f, since) -> page 1's line under the source for the cases outside ("Not counted above: ..."), or ''; its
+ *     "since" is the year given or an earlier one a closed case outside was detected in.
  *   COUNTY_NOT_GIVEN, SIZE_LINE: the words the pages print.
  *   statusFits(choice, f) -> true when the status wording picked fits the data, false when it does not, null for "own"
  *     (staff's own words, not checked). The sentence is about domestic flocks ("free of highly pathogenic avian
@@ -83,7 +89,9 @@
   function figures(read, date, counties) {
     const type = read.type, kinds = type.kinds, first = kinds[0].key;
     const all = read.positives.concat(read.dropped || []);
-    const rows = all.filter(p => !p.detected || p.detected <= date);
+    const upTo = all.filter(p => !p.detected || p.detected <= date);
+    // the figures are Washington's rows only (rules.js placeOf); the rows outside are counted apart (outside).
+    const rows = upTo.filter(p => E.isWashington(p, counties)), away = upTo.filter(p => !E.isWashington(p, counties));
     const washington = new Set((counties || []).map(f => f.properties.name));
     const isActive = p => !E.isPast(p, date);
     const year = date.slice(0, 4);
@@ -164,7 +172,7 @@
     const repeated = [...points.values()].filter(n => n > 1);
 
     return {
-      date, year, rows, later: all.length - rows.length, undated: rows.length - dated.length,
+      date, year, rows, later: all.length - upTo.length, undated: rows.length - dated.length,
       noPoint: rows.filter(p => p.lat === null || p.lat === undefined).length,
       cases: rows.length, active: rows.filter(isActive).length,
       flocks: { total: flocks.total, commercial: flocks.commercial, backyard: flocks.backyard,
@@ -175,8 +183,34 @@
       thisYear, listed, last, daysSince: last ? daysBetween(last, date) : null, byMonth,
       zones: { active: zoned.length, counties: new Set(zoned.map(p => countyFor(p, counties))).size },
       twice: { premises: repeated.length, rows: repeated.reduce((s, n) => s + n, 0) },
-      blankOther: rows.filter(p => E.blankOtherOf(type, p)).map(p => ({ id: p.id, county: p.county, typed: E.blankOtherOf(type, p) }))
+      blankOther: rows.filter(p => E.blankOtherOf(type, p)).map(p => ({ id: p.id, county: p.county, typed: E.blankOtherOf(type, p) })),
+      outside: { rows: away, closedRows: away.filter(p => !isActive(p)), cases: away.length, active: away.filter(isActive).length,
+        activePlaces: E.byPlace(away.filter(isActive), counties), closedPlaces: E.byPlace(away.filter(p => !isActive(p)), counties) },
+      unknownStates: E.unknownStateLine(upTo),
+      countyChecks: E.countyCheckLine(upTo, counties),
+      stateChecks: E.stateCheckLine(upTo, counties)
     };
+  }
+
+  // The cases outside Washington, under page 1's source line:
+  // "Not counted above: 2 active cases outside Washington (British Columbia 1, Idaho 1); 1 closed since 2022 (Oregon
+  // 1)." '' when there are none.
+  function outsideLine(f, since) {
+    const o = f.outside;
+    if (!o || !o.cases) return '';
+    // A row placed outside by its map point alone has no place's name: "place not named".
+    const list = places => places.map(([name, n]) => (name === E.OUTSIDE_WA ? 'place not named' : name) + ' ' + n.toLocaleString('en-US')).join(', ');
+    const closed = o.cases - o.active;
+    // "since" Washington's first year, or an earlier year a closed case outside was detected in, so the line never
+    // says "since" a year after a case it counts. (An undated case outside counts with them, as the source line's
+    // undated rows count in the totals.)
+    const years = (o.closedRows || []).map(p => p.detected).filter(Boolean).map(d => d.slice(0, 4));
+    since = years.reduce((a, y) => (y < a ? y : a), String(since));
+    const parts = [];
+    if (o.active) parts.push(many(o.active, 'active case', 'active cases') + ' outside Washington (' + list(o.activePlaces) + ')');
+    if (closed) parts.push(o.active ? many(closed, 'closed', 'closed') + ' since ' + since + ' (' + list(o.closedPlaces) + ')'
+      : many(closed, 'closed case', 'closed cases') + ' outside Washington since ' + since + ' (' + list(o.closedPlaces) + ')');
+    return 'Not counted above: ' + parts.join('; ') + '.';
   }
 
   function statusFits(choice, f) {
@@ -285,7 +319,7 @@
     const zones = f.zones.active ? 'Surveillance areas are active around ' + many(f.zones.active, 'case', 'cases') + ' in ' +
       many(f.zones.counties, 'county', 'counties') + '.' : 'There are no currently active surveillance areas.';
     // The livestock card: the livestock kind's active cases on the date, its total since the start beside
-    // it; "suspected" staff's tick (2.9.1: with an active case it adds a sentence of its own); the other farm
+    // it; "suspected" staff's tick (with an active case it adds a sentence of its own); the other farm
     // animals a line of their own when there are any.
     let livestock = null;
     const lk = f.kinds.find(k => k.key === rp.livestock);
@@ -305,10 +339,10 @@
         stage: milk.stage, stageText: milk.text, others
       };
     }
-    return { since, banner, tiles, also, source, zones, livestock, status };
+    return { since, banner, tiles, also, source, outside: outsideLine(f, since), zones, livestock, status };
   }
 
-  // ---- Figures: the update's figures on screen (2.9, the fallback for the ArcGIS Dashboard; internal) ----
+  // ---- Figures: the update's figures on screen (the fallback for the ArcGIS Dashboard; internal) ----
   // The same figures as the printed pages; what Figures adds is said here, so the unit suite checks it as it does the
   // pages.
   const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
@@ -378,7 +412,9 @@
           'Washington\'s counties with a case since ' + since + '.',
           'A case\'s county is its County column, else the county of its map point (or the nearest within 2 km).']
           .concat(rest.length ? ['Not among them: ' + rest.map(c => c.county === COUNTY_NOT_GIVEN ? many(c.cases, 'case', 'cases') + ' with no county and no map point'
-            : c.county + ' (not a Washington county)').join('; ') + '.'] : []) };
+            : c.county + ' (not a Washington county)').join('; ') + '.'] : [],
+          // the cases outside Washington, counted apart (page 1's line under the source).
+          f.outside && f.outside.cases ? [many(f.outside.cases, 'case', 'cases') + ' outside Washington, by its State, County or map point: not counted.'] : []) };
         default: return { head: 'Last detection', text: f.last ? dateLong(f.last) : 'none', lines: f.last ? [
           'The latest detection on or before ' + dateShort(f.date) + ', ' + (f.daysSince === 0 ? 'the day of this update.' : many(f.daysSince, 'day', 'days') + ' before it.')] : [] };
       }
@@ -421,6 +457,6 @@
     }
   };
 
-  root.WSDA.emergencyReport = { figures, statusFits, daysBetween, spread, inside, wording, dateLong, dateShort, dateTable, short,
+  root.WSDA.emergencyReport = { figures, statusFits, daysBetween, spread, inside, wording, outsideLine, dateLong, dateShort, dateTable, short,
     picked, places, hover, monthName, COUNTY_NOT_GIVEN, SIZE_LINE };
 })(typeof window !== 'undefined' ? window : globalThis);

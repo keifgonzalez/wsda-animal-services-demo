@@ -11,7 +11,7 @@
  * - The clicked chart keeps all its bars: each chart is filtered by every kind except the one it sets.
  * - Species and period filter the map, value boxes and strip like a sidebar pick. Places, pairs and premises only
  *   highlight on the map; the other charts are filtered to them.
- * - Counting is S7's with the per-direction fix: totals across directions (species, corridors) count the
+ * - Counting is the charts' own, with the per-direction fix: totals across directions (species, corridors) count the
  *   merged rows (the loader's two copies of a WA-to-WA row once), and the charts by direction count both copies,
  *   each at its own end (Inbound at its destination, otherwise at its origin; the partner state on Flow). So a
  *   place filter is applied to each copy, before the merge, as a premises filter: the per-direction charts add up
@@ -317,7 +317,7 @@
         : 'The sidebar filters no longer include it.';
     return 'Chart filter removed (' + parts.join('; ') + '). ' + why;
   }
-  // What a click on a mark does, for its hover text. On WA State a county click is S7's click-to-spotlight, in its
+  // What a click on a mark does, for its hover text. On WA State a county click is the click-to-spotlight, in its
   // existing words.
   // Why the over-time chart's points cannot be clicked, or null: while browsing or comparing, the period
   // is set by the slider or by each map's own picker, so the hover text says so.

@@ -14,7 +14,9 @@ REM  county's name or a full date from the table. Read it before sending it.
 REM
 REM  Rscript is found as the CVI tools find it (launch_CVI.bat): CVI_RSCRIPT,
 REM  R_HOME, the PATH, the usual install folders, the registry, then an
-REM  R-Portable folder nearby. No user or system settings are changed.
+REM  R-Portable folder inside this folder (never one above it, which anyone
+REM  with access to the shared drive could have put there). No user or system
+REM  settings are changed.
 REM ===========================================================================
 
 set "HERE=%~dp0"
@@ -54,9 +56,6 @@ if not exist "%R_EXE%" for /d %%G in ("%LocalAppData%\Programs\R\R-*") do if exi
 if not exist "%R_EXE%" for /d %%G in ("%USERPROFILE%\AppData\Local\Programs\R\R-*") do if exist "%%G\bin\Rscript.exe" (set "R_EXE=%%G\bin\Rscript.exe" & goto have_r)
 if not exist "%R_EXE%" call :FindRInRegistry
 if not exist "%R_EXE%" set "R_EXE=%HERE%R-Portable\bin\Rscript.exe"
-if not exist "%R_EXE%" set "R_EXE=%HERE%..\R-Portable\bin\Rscript.exe"
-if not exist "%R_EXE%" set "R_EXE=%HERE%..\..\R-Portable\bin\Rscript.exe"
-if not exist "%R_EXE%" set "R_EXE=%HERE%..\..\..\R-Portable\bin\Rscript.exe"
 :have_r
 
 if not exist "%R_EXE%" (

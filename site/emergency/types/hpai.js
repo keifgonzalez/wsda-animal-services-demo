@@ -22,9 +22,13 @@
  *                 flockType: the kind of flock or herd (Commercial, Backyard), counted in the numbers line
  *                 under the value boxes; inventory: the number of animals (thousands commas allowed), added up
  *                 in that line and giving the flock size class; shown: further columns shown in the hover and
- *                 the export. A role left out takes E1a's names (AnimalDiseaseReportId, Detection Date, Disease
+ *                 the export. A role left out takes the default names (AnimalDiseaseReportId, Detection Date, Disease
  *                 Name), or none. A renamed column in the agency's table is one edit here. A name holding address,
  *                 location, street or premise is refused: those columns are never read
+ *   screenOnly    the positive's own premises columns, read for the screen only (the By-positive tab beside the CVI
+ *                 premises that may be it, and the hover): name, address and city, each a list of column names (any
+ *                 case, first found wins; [] for none). Never in a table, the Export, the map picture or the report.
+ *                 Left out: Premises, Address and City
  *   kinds         the kinds of animal, in order. Each kind has its own mark on the map, its own tick under
  *                 "Animals", its own legend and map-key row, its own color in the Overview's "Columns by: Animal"
  *                 and its own total in the counts. A kind's fields:
@@ -72,7 +76,7 @@
  *                 file's species column to keys, default is used when no species word matches. A suggested layer
  *                 whose file is not loaded is skipped
  *   links         reference pages (label and https address), opened in a new tab from the type's "?"
- *   report        the printed update made in the Report view (2.9); a type without it has no Report view. Its fields:
+ *   report        the printed update made in the Report view; a type without it has no Report view. Its fields:
  *                   title, note  the update's title and the line under it
  *                   source       the table named in the source line ("WSDA HPAI table")
  *                   flocks       what the status sentence is about ("domestic flocks"): the first kind's cases
@@ -104,7 +108,7 @@
     name: 'Highly pathogenic avian influenza (HPAI)',
     title: 'HPAI RESPONSE MAP',
     diseaseWords: ['hpai', 'avian influenza', 'h5n1', 'h5'],
-    // The agency's agreed HPAI table (2026-10-22) first, then E1a's names.
+    // The agency's agreed HPAI table first, then the default names.
     columns: {
       id: ['Case ID', 'AnimalDiseaseReportId'],
       detected: ['Confirmed Diagnosis', 'Date Reported', 'Detection Date'],
@@ -116,6 +120,8 @@
       inventory: ['Flock/Herd Inventory'],
       shown: ['Production Type']
     },
+    // The agreed HPAI table's premises columns, for the screen only.
+    screenOnly: { name: ['Premises'], address: ['Address'], city: ['City'] },
     // Birds first, so a positive with no species is a bird, HPAI's main animal ("pigeon" keeps a racing pigeon from
     // being a pig); a dairy herd's cattle (the same words as the cattle entry in layers below); then the other mammals
     // HPAI has reached, each counted by its own word, last, so a species no kind names counts there. A positive
@@ -155,22 +161,24 @@
       applyTo: 'open',
       unit: 'km'
     },
+    // Premise PINs by Species (key premises) are never suggested, so they are unticked when the files load; staff
+    // tick them when they want them.
     layers: {
       bySpecies: [
         { words: ['poultry', 'chicken', 'turkey', 'duck', 'goose', 'geese', 'bird', 'avian', 'layer', 'broiler', 'gamebird',
           'chick', 'rooster', 'pullet', 'bantam', 'peacock', 'peahen', 'guineafowl', 'mallard', 'muscovy', 'squab', 'flock',
           'gosling', 'duckling', 'poult'],
-          keys: ['poultry', 'premises', 'markets', 'fairgrounds', 'disposal'] },
+          keys: ['poultry', 'markets', 'fairgrounds', 'disposal'] },
         { words: ['cattle', 'dairy', 'bovine', 'cow', 'heifer', 'steer', 'calf', 'calves', 'beef', 'holstein', 'angus', 'hereford'],
-          keys: ['milkproducer', 'milkprocessing', 'premises', 'markets', 'feedlots', 'fairgrounds', 'disposal'] }
+          keys: ['milkproducer', 'milkprocessing', 'markets', 'feedlots', 'fairgrounds', 'disposal'] }
       ],
-      default: ['poultry', 'milkproducer', 'milkprocessing', 'premises', 'markets', 'feedlots', 'fairgrounds', 'disposal']
+      default: ['poultry', 'milkproducer', 'milkprocessing', 'markets', 'feedlots', 'fairgrounds', 'disposal']
     },
     links: [
       { label: 'USDA APHIS: avian influenza', url: 'https://www.aphis.usda.gov/livestock-poultry-disease/avian/avian-influenza' },
       { label: 'CDC: bird flu', url: 'https://www.cdc.gov/bird-flu/' }
     ],
-    // The printed update (2.9, E2), from WSDA's update of September 1, 2026 (its wording and links; the source of truth
+    // The printed update, from WSDA's update of September 1, 2026 (its wording and links; the source of truth
     // for the figures). A new report starts from these.
     report: {
       title: 'Highly Pathogenic Avian Influenza (HPAI) Update',
@@ -216,7 +224,7 @@
       hotline: { ask: 'Sick birds?', name: 'Sick Bird Hotline', number: '1-800-606-3056' },
       online: { label: 'agr.wa.gov/birdflu', url: 'https://agr.wa.gov/birdflu' },
       alternate: 'Do you need this publication in an alternate format? Contact WSDA at (360) 902-1976 or TTY Relay 800-833-6388.',
-      // Page 2 (2.9): the national, wild-bird and testing figures typed from USDA APHIS and WADDL each month; here
+      // Page 2: the national, wild-bird and testing figures typed from USDA APHIS and WADDL each month; here
       // only their sources, WADDL's sentence and categories, the "Report sick birds" box and the link lists, as the
       // update of September 1, 2026 has them (staff change them in the form; the numbers start empty).
       page2: {

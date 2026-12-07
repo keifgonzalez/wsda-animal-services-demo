@@ -44,14 +44,13 @@
   .field { margin-bottom: 0.75rem; }
   .field > label.ctl, .field > span.ctl, .ctl { font-weight: 600; font-size: 0.85rem; color: var(--heading); display: block; margin-bottom: 0.3rem; }
   .field.check > label { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0.15rem 0; cursor: pointer; font-size: 0.85rem; line-height: 1.3; }
-  /* "Show closed positives" hides Between dates (2.5), where the closed positives are always drawn. */
+  /* "Show closed positives" hides Between dates, where the closed positives are always drawn. */
   .field.check > label[hidden] { display: none; }
   details.refine { margin: 0 0 0.6rem; }
   details.refine summary { cursor: pointer; font-size: 0.85rem; color: var(--heading); margin: 0.25rem 0; }
   .fold-sum { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
   .fold-sum:not(:empty)::before { content: '\00A0\00B7\00A0'; }
-  /* A sidebar fold's summary on its own line under the heading; a line breaks only between whole items (version
-     2.1). */
+  /* A sidebar fold's summary on its own line under the heading; a line breaks only between whole items. */
   .em-controls .fold-sum { display: block; margin: 0.1rem 0 0 1.05rem; line-height: 1.35; }
   .em-controls .fold-sum:not(:empty)::before { content: none; }
   .fold-sum .item { white-space: nowrap; }
@@ -81,7 +80,7 @@
   .explore { display: grid; grid-template-columns: 330px minmax(0,1fr); gap: 1rem; margin-bottom: 1rem; }
   /* The sidebar stays in view while the page scrolls down to the results; it scrolls on its own only when it is
      taller than the window. */
-  /* A type file not used (2.8): its red notice, one paragraph a line. */
+  /* A type file not used: its red notice, one paragraph a line. */
   #em-type-problems { margin-top: 0; border-left: 4px solid var(--error-text); }
   #em-type-problems p { margin: 0 0 0.35rem; overflow-wrap: anywhere; }
   #em-type-problems p:last-child { margin-bottom: 0; }
@@ -92,13 +91,12 @@
   .count-card strong { display: block; font-size: 30px; }
   .count-card .card-note { display: block; font-size: 0.8rem; color: var(--muted); }
   .count-card.na strong { font-size: 0.9rem; font-weight: 400; color: var(--muted); padding: 0.35rem 0; }
-  /* The value boxes as the M1 demo's cards (version 2.1): a dark-teal block on the left edge, the
+  /* The value boxes as cards: a dark-teal block on the left edge, the
      name above the number, left-aligned; the "Positives" box's other lines in one line under the boxes, as
-     Infrastructure's line under its cards. CVI and Infrastructure follow in the plan's final UI pass
-     (docs/DELIBERATE_DIFFERENCES.md). */
+     Infrastructure's line under its cards. */
   .count-card { position: relative; text-align: left; padding: 0.45rem 0.4rem 0.45rem 0.75rem; border-radius: 4px; overflow: hidden; }
   .count-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--box, var(--heading)); }
-  /* Each box's brand color on its edge and its icon (version 2.1): a tile on wider screens, a
+  /* Each box's brand color on its edge and its icon: a tile on wider screens, a
      plain icon before the label on a phone. Every white icon keeps at least 3:1 on its tile. */
   #box-detected, #box-positives { --box: var(--wsda-crimson); }
   #box-past { --box: var(--wsda-eggplant); }
@@ -113,7 +111,7 @@
     .count-card.unk:not(.quar) .card-ic { color: var(--wsda-dark-brown);
       background: repeating-linear-gradient(135deg, var(--wsda-gold) 0 4px, var(--gold-20) 4px 8px); box-shadow: inset 0 0 0 1px var(--wsda-gold); }
   }
-  /* Every value box alike (2.3): the name, the number (30 px), the note under it.
+  /* Every value box alike: the name, the number (30 px), the note under it.
      Each row of boxes shares three lines (CSS subgrid), so the numbers sit level whatever a name or note does, and
      the notes too. The four boxes above the map are four to a row on wider screens, two on a phone; the
      Overview's three as many as fit, one to a row on a phone. */
@@ -121,7 +119,7 @@
   #ov-boxes { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 0; }
   @media (min-width: 768px) { #em-boxes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .count-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0.15rem; align-content: start; }
-  /* A box the view does not use (2.5: Detected On a day, Last positive Between dates) is hidden: the grid above would
+  /* A box the view does not use (Detected On a day, Last positive Between dates) is hidden: the grid above would
      otherwise show it. */
   .count-card[hidden] { display: none; }
   .count-card .card-label { grid-row: 1; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
@@ -166,23 +164,39 @@
   .maplibregl-popup-content .tip-item + .tip-item { margin-top: 4px; }
   .maplibregl-popup-content hr { margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
   .maplibregl-popup-content .tip-foot { color: var(--muted); margin-top: 4px; }
-  /* 2.9: the cases sharing a map point, in a gold-edged box under the positive's lines. */
+  /* the cases sharing a map point, in a gold-edged box under the positive's lines. */
+  /* The click's popup (stays until its x): above the hover, with the picker's buttons on a pale gold band. */
+  .maplibregl-popup.em-tip { pointer-events: none; }
+  .maplibregl-popup.em-pop { z-index: 5; }
+  .em-pop .maplibregl-popup-content { padding: 8px 26px 8px 10px; max-height: min(420px, 60vh); overflow-y: auto; }
+  .em-pop .maplibregl-popup-close-button { font-size: 18px; width: 24px; height: 24px; }
+  .em-pop .pop-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--dark-blue-10); margin: -2px 0 6px; padding: 2px 4px; }
+  .em-pop .pop-arrow { padding: 0 8px; min-height: 26px; }
+  .em-pop .pop-count { font-weight: 700; color: var(--heading); }
+  .em-pop .pop-tag { background: var(--dark-blue-12); border-radius: 3px; padding: 0 4px; font-size: 0.8rem; }
+  .em-pop .pop-screen { margin: 2px 0; }
+  .em-pop .pop-sec { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 4px; }
+  .em-pop .pop-h { font-weight: 700; color: var(--heading); }
+  .em-pop .pop-buttons { display: flex; flex-wrap: wrap; gap: 6px; background: var(--gold-20); padding: 6px; margin-top: 6px; }
+  .em-pop .pop-buttons .btn, .em-pop .pop-open { font-size: 0.85rem; padding: 2px 8px; }
+  .em-pop .pop-open { margin-top: 6px; }
   .maplibregl-popup-content .tip-shared { margin-top: 5px; padding: 3px 6px; background: #fff6d6; border-left: 3px solid var(--wsda-gold); font-size: 0.85rem; }
   .map-screenshot svg, .map-fit svg { width: 15px; height: 15px; display: block; margin: auto; color: #333; }
   #em-legend { position: absolute; right: 8px; bottom: 32px; z-index: 3; background: white; border: 1px solid var(--border); padding: 6px 8px; max-width: 210px; max-height: 50%; overflow-x: hidden; overflow-y: auto; font-size: 12px; line-height: 1.3; }
   #em-legend summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
   #em-legend p { margin: .2rem 0; overflow-wrap: anywhere; display: flex; align-items: flex-start; }
-  /* 2.6: the tick "CVI movements": its two hollow dots, an origin and a destination in a zone (the map's colors). */
+  /* the tick "CVI movements": its two hollow dots, an origin and a destination in a zone (the map's colors). */
   .lg-cvi { display: inline-flex; gap: 2px; margin-top: 0.15rem; flex: 0 0 auto; }
   .lg-cvi span { width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 2px solid; background: #ffffff; }
   .lg-cvi .cvi-o { border-color: #F0A06E; }
   .lg-cvi .cvi-d { border-color: #1C9CD9; }
   #em-legend .lg-dot { display: inline-block; flex: 0 0 12px; width: 12px; height: 12px; border-radius: 50%; margin: 0.05em 5px 0 0; border: 2px solid; }
+  #em-legend .lg-outside { display: inline-flex; flex: 0 0 16px; margin: -0.05em 3px 0 -2px; }
   #em-legend .lg-ring { display: inline-block; flex: 0 0 14px; width: 14px; height: 10px; margin: 0.15em 5px 0 0; border: 2px solid; }
   #em-legend .facility-mark-box { margin: 0 5px 0 0; }
   #em-legend .lg-animal { display: inline-flex; flex: 0 0 14px; margin: 0.05em 5px 0 0; }
   #em-animals .lg-animal { display: inline-flex; flex: 0 0 14px; margin: 0.1em 0 0 0; }
-  /* 2.8: "Refine by species", each kind's mark and name over its species. */
+  /* "Refine by species", each kind's mark and name over its species. */
   #em-refine .refine-kind { display: flex; gap: 4px; align-items: center; margin: 0.45rem 0 0.15rem; font-weight: 700; font-size: 0.85rem; }
   #em-refine .lg-animal { display: inline-flex; flex: 0 0 14px; }
   #em-refine .checklist { max-height: none; }   /* each kind's species at full length; past 30 the search box narrows them */
@@ -192,9 +206,9 @@
   .lg-pc-swatch { display: inline-block; flex: 0 0 12px; width: 12px; height: 9px; margin: 0.15em 5px 0 0; border: 1px solid rgba(0, 0, 0, 0.15); }
   #em-legend .lg-pc-head { margin-top: .45rem; }
   #em-legend .legend-note { color: var(--muted); font-size: 0.75rem; }
-  /* 2.8: a filtered layer's funnel, before its name in the legend. */
+  /* a filtered layer's funnel, before its name in the legend. */
   .lg-funnel { display: inline-flex; flex: 0 0 10px; margin: 0.2em 3px 0 0; }
-  /* 2.8: "Layers to check" drawn by the shared list (shared/facility-ui.js), as Infrastructure's rows
+  /* "Layers to check" drawn by the shared list (shared/facility-ui.js), as Infrastructure's rows
      (site/infrastructure/index.html 65 to 102), kept to Emergency's list. */
   #em-layers .fac-grp { font-size: 0.75rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.15rem; }
   #em-layers .fac-why { display: block; font-size: 0.75rem; color: var(--notice-text); margin: 0 0 3px 1.6em; }
@@ -217,7 +231,7 @@
   .tool-switch .btn + .btn { margin-left: -1px; border-radius: 0 4px 4px 0; }
   .tool-switch .btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; position: relative; z-index: 1; }
   #em-pick[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  /* Draw a zone (2.6): the shape switch, the size box, the Drawing button and its tools, the list's rows; over the map
+  /* Draw a zone: the shape switch, the size box, the Drawing button and its tools, the list's rows; over the map
      the badge under the time badge, the label beside the pointer (a crossing side's in crimson), the crosshair. */
   /* The four shapes (3b: Circle added) in two rows of two, one switch: its outer corners rounded. */
   .dz-shapes { display: grid; grid-template-columns: 1fr 1fr; margin: 0.2rem 0 0.45rem; }
@@ -262,13 +276,13 @@
   .ring-row label { flex: 1 1 auto; }
   .ring-row input { width: 5rem; font: inherit; font-size: 0.85rem; padding: 0.2rem; border: 1px solid var(--border-input); border-radius: 4px; }
   .lg-swatch { display: inline-block; flex: 0 0 12px; width: 12px; height: 12px; border-radius: 50%; margin-top: 0.1em; border: 2px solid; }
-  /* The play and the km | miles switch (E1b). */
+  /* The play and the km | miles switch. */
   .play-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin-top: 0.45rem; font-size: 0.85rem; }
   .play-row .btn { margin: 0; padding: 0.2rem 0.6rem; }
   .play-row input[type=range] { flex: 1 1 120px; min-width: 0; }
   .play-row output { flex: 1 1 100%; color: var(--muted); }
   #em-play[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  /* The time views (2.5): the switch, the date boxes with their pin or span, the badge, the boxes' marks and bar. */
+  /* The time views: the switch, the date boxes with their pin or span, the badge, the boxes' marks and bar. */
   .ts-head { display: flex; align-items: center; gap: 0.3rem; margin: 0 0 0.45rem; }
   .ts-switch { display: flex; flex: 1 1 auto; min-width: 0; }
   .ts-switch .btn { flex: 1 1 50%; margin: 0; padding: 0.2rem 0.4rem; font-size: 0.85rem; font-weight: 400; border-color: var(--primary);
@@ -288,7 +302,7 @@
     white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); pointer-events: none;
     width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; }
   .ts-badge[hidden] { display: none; }
-  /* The animal filter on the badge (2.7): a white tag after the date, "Cattle only"; a long one (2.8, species picked)
+  /* The animal filter on the badge: a white tag after the date, "Cattle only"; a long one (species picked)
      wraps inside the map's width instead of running off its sides (the badge as wide as its words, at most the map's). */
   .ts-badge .only-tag { background: #ffffff; color: var(--wsda-dark-brown); font-weight: 700; border-radius: 9px; padding: 0 7px;
     white-space: normal; min-width: 0; }
@@ -311,9 +325,21 @@
   .show-switch .btn:disabled { opacity: 1; color: var(--disabled); border-color: var(--border); background: var(--panel); cursor: not-allowed; }
   #em-past-fold { margin: 0.2rem 0 0 1.4rem; }
   #em-past-fold label { display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.85rem; cursor: pointer; }
+  #em-legend .lg-line { display: inline-block; flex: 0 0 16px; width: 16px; height: 3px; margin: 0.45em 5px 0 0; border-radius: 2px; opacity: 0.8; }
+  #em-legend .lg-line-wide { height: 6px; margin-top: 0.3em; background: var(--black-40); }
+  #em-legend .lg-shade { display: inline-block; flex: 0 0 14px; width: 14px; height: 11px; margin: 0.2em 6px 0 1px; border: 1px solid var(--black-40); }
+  #em-legend .lg-shade-head { margin-bottom: 0.1rem; }
+  #em-legend .lg-shade-note { font-style: italic; color: var(--muted); }
+  .em-locations-field { margin: 0.3rem 0 0 0; }
+  .em-locations-field label { display: flex; align-items: flex-start; gap: 0.4rem; font-size: 0.85rem; cursor: pointer; }
+  #em-legend .lg-line-none { height: 0; border-top: 2px dotted var(--black-40); background: none; }
+  .em-lines-field { margin: 0.25rem 0 0 1.5rem; padding-left: 0.5rem; border-left: 3px solid var(--border); }
+  .em-lines-field .help-note { margin: 0.15rem 0 0; }
+  .em-edge { position: absolute; z-index: 2; pointer-events: none; background: #fff; border: 1px solid var(--muted); border-radius: 3px;
+    padding: 1px 5px; font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
   .lg-past-ring { display: inline-block; flex: 0 0 14px; width: 14px; height: 10px; margin: 0.15em 5px 0 0; border: 2px dashed #737373; }
   /* The "Zones" list's dates written out; on a narrow screen each row of the "Zones" and "Not mapped" lists as two
-     lines: the name in bold, then the other cells with their column names (E1b's UI pass). */
+     lines: the name in bold, then the other cells with their column names. */
   .em-zones-list td.date { white-space: nowrap; }
   .narrow-only { display: none; }
   #asof-lines { font-size: 0.8rem; color: var(--text); margin: 0.4rem 0; padding-left: 1rem; }
@@ -331,7 +357,7 @@
   /* "Export & Preview" at the sidebar's end, as CVI's and Infrastructure's: the buttons full width, one under the other. */
   .em-export .export-warning { margin: 0.5rem 0 0; font-size: 0.85rem; }
   .em-export #em-preview { margin-top: 0.5rem; }
-  /* 2.4: the map picture's Preview window (CVI's, cvi/app/previews.js), its CSS copied from site/cvi/index.html. */
+  /* the map picture's Preview window (CVI's, cvi/app/previews.js), its CSS copied from site/cvi/index.html. */
   .preview-dialog { border: none; border-radius: 6px; padding: 0; box-shadow: 0 6px 24px rgba(0,0,0,0.3); max-height: 90vh; color: var(--text); }
   .preview-dialog.size-xl { width: min(1140px, 95vw); }
   .preview-dialog.size-l { width: min(800px, 95vw); }
@@ -354,12 +380,56 @@
   .result-line { font-size: 0.9rem; margin: 0.35rem 0; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
   .result-line strong { color: var(--heading); }
   /* Each results table only as wide as its contents, up to the full width; past that it scrolls sideways in its
-     .table-wrap. A number's heading sits over its numbers, as in CVI's tables (E1b's UI pass). */
+     .table-wrap. A number's heading sits over its numbers, as in CVI's tables. */
   .em-results table { width: auto; max-width: 100%; margin: 0.3rem 0 0.4rem; }
   .em-results th.num { text-align: right; }
   .em-results .more { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.3rem; }
   .cvi-filters { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.5rem; }
-  /* The Map | Overview switch under the value boxes, and the Overview (2.3): five titled
+  /* The positive picker over the result tabs: "Show" and the picked positives as a closed list; open, a search box,
+     "All positives", the counties and the positives (newest first) as tick boxes. Each pick is a chip with its x; "Show
+     all" picks none again. */
+  .em-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; margin: 0.6rem 0 0.2rem; font-size: 0.9rem; }
+  .em-picker[hidden], #em-picker-note[hidden] { display: none; }
+  .em-picker > .pick-label { font-weight: 700; color: var(--heading); }
+  .em-picker details { position: relative; }
+  .em-picker summary { list-style: none; cursor: pointer; border: 1px solid var(--border); border-radius: 4px; padding: 0.2rem 1.6rem 0.2rem 0.5rem;
+    min-width: 12rem; background: #fff; position: relative; }
+  .em-picker summary::-webkit-details-marker { display: none; }
+  .em-picker summary::after { content: ""; position: absolute; right: 0.55rem; top: 50%; margin-top: -2px; border: 5px solid transparent;
+    border-top-color: var(--text); border-bottom: 0; }
+  .em-picker .pick-panel { position: absolute; z-index: 20; top: calc(100% + 2px); left: 0; width: min(22rem, calc(100vw - 32px)); max-height: 22rem;
+    overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); padding: 0.3rem 0; }
+  .em-picker .pick-panel input[type=search] { width: calc(100% - 1rem); margin: 0.1rem 0.5rem 0.3rem; box-sizing: border-box; }
+  .em-picker .pick-head { background: var(--dark-blue-10); font-weight: 700; font-size: 0.8rem; padding: 0.15rem 0.5rem; margin-top: 0.2rem; }
+  .em-picker .pick-panel label { display: flex; gap: 0.4rem; align-items: baseline; padding: 0.12rem 0.5rem; cursor: pointer; }
+  .em-picker .pick-panel label:hover { background: var(--dark-blue-5); }
+  .em-picker .pick-panel label.on { background: var(--dark-blue-12); }
+  .em-picker .pick-panel .pick-closed { color: var(--muted); font-size: 0.8rem; }
+  .em-picker .pick-panel .help-note { margin: 0.2rem 0.5rem; }
+  .em-picker .pick-chip { display: inline-flex; align-items: center; gap: 0.2rem; border: 1px solid var(--dark-teal-40); background: var(--dark-blue-12); border-radius: 999px;
+    padding: 0 0.15rem 0 0.5rem; font-size: 0.8rem; }
+  .em-picker .pick-chip button { border: 0; background: none; cursor: pointer; font-size: 0.95rem; line-height: 1; padding: 0.1rem 0.3rem; color: var(--text); }
+  #em-picker-chips { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+  #em-picker-chips:empty { display: none; }
+  #em-picker-note { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.4rem; }
+  /* The By-positive tab: one fold per positive (or zone). */
+  #em-bp-search { width: min(22rem, 100%); box-sizing: border-box; margin: 0.3rem 0; }
+  details.bp-fold { border-bottom: 1px solid var(--border); padding: 0.3rem 0; }
+  details.bp-fold > summary { cursor: pointer; font-size: 0.9rem; color: var(--text); }
+  details.bp-fold > summary strong { color: var(--heading); }
+  details.bp-fold .bp-also { color: var(--muted); font-size: 0.8rem; }
+  .bp-body { padding: 0.2rem 0 0.4rem 1.1rem; }
+  .bp-own { display: inline-block; border: 1px solid var(--border); border-radius: 4px; padding: 0.35rem 0.6rem; margin: 0.3rem 0; font-size: 0.9rem; }
+  .bp-own .bp-from { color: var(--muted); font-size: 0.8rem; }
+  .bp-h { font-size: 0.9rem; color: var(--heading); margin: 0.6rem 0 0.2rem; }
+  .bp-sub { font-size: 0.85rem; margin: 0.5rem 0 0.1rem; }
+  .bp-tag { display: inline-block; background: var(--evergreen-15); color: var(--text); border-radius: 3px; padding: 0 0.3rem; font-size: 0.75rem; margin-left: 0.3rem; white-space: nowrap; }
+  .bp-between { background: var(--gold-20); border: 1px solid var(--gold-60); border-radius: 4px; padding: 0.3rem 0.5rem; margin: 0.3rem 0; font-size: 0.85rem; }
+  .bp-match td { vertical-align: top; }
+  .bp-match label { white-space: nowrap; cursor: pointer; }
+  .bp-match td.nowrap, #em-match-field .nowrap { white-space: nowrap; }
+  #em-picker-note.warn { color: var(--notice-text); }
+  /* The Map | Overview switch under the value boxes, and the Overview: five titled
      sections, each with a one-line note; one or two panels per row. */
   #em-view { margin: 1rem 0 1.5rem; }
   #em-view[hidden] { display: none; }
@@ -373,7 +443,7 @@
   /* Text for screen readers only: the people box's "about" (its "~" is hidden from them). */
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .ov-section { margin-bottom: 2.5rem; }
-  /* The Overview's "Columns by: Status · Animal" (2.8), over its charts. */
+  /* The Overview's "Columns by: Status · Animal", over its charts. */
   .ov-by { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; }
   .ov-by[hidden] { display: none; }
   .ov-by .ctl { margin: 0; }
@@ -404,7 +474,7 @@
   .ov-table .more { font-size: 0.85rem; color: var(--muted); margin: 0.6rem 0 0; }
   .cvi-filters fieldset { flex: 1 1 160px; max-height: 120px; }
   .cvi-filters legend { font-weight: 600; font-size: 0.85rem; color: var(--heading); padding: 0 0.2rem; }
-  /* 2.8: the CVI tab's "Refine by species" (its species in columns) and the movement's end. */
+  /* the CVI tab's "Refine by species" (its species in columns) and the movement's end. */
   #cvi-refine-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 0.8rem; max-height: none; }
   #cvi-refine-list legend { font-weight: 600; font-size: 0.85rem; color: var(--heading); padding: 0 0.2rem; }
   #cvi-refine-list p { grid-column: 1 / -1; }
@@ -413,8 +483,7 @@
   .cvi-end legend { font-weight: 600; color: var(--heading); padding: 0; margin-bottom: 0.2rem; }
   .cvi-end label { margin-right: 1rem; white-space: nowrap; }
   @media (max-width: 767px) { .explore { grid-template-columns: minmax(0, 1fr); } .em-controls { position: static; max-height: none; } .map-frame { height: 55vh; } }
-  /* On a narrow screen the legend sits under the map, open, its entries in columns; it never covers the map (E1b's
-     UI pass). */
+  /* On a narrow screen the legend sits under the map, open, its entries in columns; it never covers the map. */
   @media (max-width: 767px) {
     .map-frame { height: auto; min-height: 0; }
     #em-map { position: relative; height: 55vh; min-height: 300px; }
@@ -431,7 +500,7 @@
     .ov-panel { padding: 1.1rem 0.9rem 1.2rem; }
     .ov-table th, .ov-table td { padding-right: 1.1rem; }
   }
-  /* The Report view (2.9, E2): the update's pages as they print, letter size (816 by 1056 px at 96 per inch), scaled to
+  /* The Report view: the update's pages as they print, letter size (816 by 1056 px at 96 per inch), scaled to
      the column on screen; report-view.js draws them. */
   #em-view .btn + .btn:not(:last-child) { border-radius: 0; }
   .rp-bar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 0 0.75rem; }
@@ -448,7 +517,7 @@
   .rp-form h2 { font-size: 1rem; margin: 0 0 0.4rem; color: var(--heading); }
   .rp-form .lead, .rp-form .hint { font-size: 0.8rem; color: var(--black-60); margin: 0 0 0.6rem; }
   .rp-form .hint { margin: 0.25rem 0 0; }
-  /* The form as guided steps (2.9.1): one part shown at a time (report-form.js gives it .cur), the numbered chips
+  /* The form as guided steps: one part shown at a time (report-form.js gives it .cur), the numbered chips
      above with each part's state, Back and Next under it. */
   .rp-fold { background: #fff; border: 1px solid var(--dark-blue-20); border-radius: 4px; margin: 0 0 0.5rem; }
   .rp-form .rp-fold:not(.cur) { display: none; }
@@ -480,6 +549,11 @@
   .rp-here { outline: 3px dashed var(--wsda-blue-green); outline-offset: 3px; position: relative; }
   .rp-here.first::after { content: "Filling in"; position: absolute; top: -15px; right: 6px; z-index: 2; background: var(--wsda-blue-green); color: #fff;
     font: 700 11px/1 "Open Sans", Arial, sans-serif; padding: 3px 6px; border-radius: 3px; }
+  /* The step's link to a part on another page: the Status step's livestock card is on page 2. */
+  .rp-to-card { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0.55rem 0 0.1rem; padding: 0.15rem 0.5rem; border: 1px solid var(--wsda-blue-green);
+    border-radius: 4px; background: #fff; color: var(--wsda-blue-green); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+  .rp-to-card:hover { background: var(--evergreen-15); }
+  .rp-to-card:focus-visible { outline: 2px solid var(--wsda-blue-green); outline-offset: 1px; }
   .rp-form fieldset { border: 0; padding: 0; margin: 0.45rem 0 0; }
   .rp-form legend, .rp-form .body > label:not(.radio), .rp-form #rp-livestock > label:not(.radio), .rp-form #rp-milk-own > label { display: block; font-size: 0.8rem;
     font-weight: 600; color: var(--black-80); margin: 0.5rem 0 0.15rem; padding: 0; }
@@ -496,7 +570,7 @@
   .rp-icon-style .smp { color: var(--wsda-dark-teal); display: inline-flex; }
   .rp-msg { border: 1px solid var(--dark-blue-20); border-radius: 4px; padding: 0.45rem 0.5rem; margin: 0.5rem 0 0; background: var(--dark-blue-5); }
   .rp-msg .top { display: flex; align-items: center; gap: 0.2rem; font-size: 0.8rem; font-weight: 700; color: var(--heading); white-space: nowrap; }
-  /* A key message's row (2.9.1): a click opens its boxes; the headline on two lines at most, cut short with "..." past
+  /* A key message's row: a click opens its boxes; the headline on two lines at most, cut short with "..." past
      them. */
   .rp-msg-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.3rem; border: 0; background: none; padding: 0.15rem 0; margin: 0 0.2rem 0 0;
     font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--heading); text-align: left; cursor: pointer; }
@@ -542,7 +616,7 @@
   .rp-aside li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rp-aside .mini { border: 1px solid var(--dark-teal-40); background: #fff; border-radius: 3px; height: 1.6rem; padding: 0 0.45rem; font-size: 0.75rem; cursor: pointer; }
   .rp-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-  /* National's numbers four across (2.9.1), the labels at the foot of their room so the boxes line up. */
+  /* National's numbers four across, the labels at the foot of their room so the boxes line up. */
   .rp-form .row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 0.5rem; }
   .rp-form .row4 .rp-p2f label { min-height: 2.5em; line-height: 1.25; display: flex; align-items: flex-end; }
   .rp-form fieldset > label:not(.radio), .rp-form .row2 label, .rp-form .row4 label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--black-80); margin: 0.4rem 0 0.15rem; }
@@ -561,7 +635,7 @@
     color: var(--wsda-crimson); border: 1px solid var(--wsda-crimson); border-radius: 3px; padding: 0 6px; background: #fff; text-transform: uppercase; }
   .rp-msg-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
   .rp-page .rp-note-p { font-size: 10px; margin-top: 4px; padding: 3px 7px; border-left: 3px solid var(--wsda-dark-teal); background: var(--dark-blue-10); }
-  /* Page 2's folds (2.9): a box to check has an orange edge and its line under it; the
+  /* Page 2's folds: a box to check has an orange edge and its line under it; the
      picture slots wait for a paste with a dashed edge; the categories and link lists in rows. */
   .rp-p2f input { margin: 0; }
   .rp-p2f.chk input, .rp-cat.chk input, .rp-link.chk input { border-color: #c25400; box-shadow: 0 0 0 1px #c25400; background: #fffaf3; }
@@ -587,7 +661,7 @@
   .rp-link .mini:disabled { opacity: 0.4; cursor: default; }
   .rp-form .rp-add { margin-top: 0.3rem; font-size: 0.8rem; }
   .rp-sub { margin: 0.3rem 0 0.5rem; }
-  /* Page 2 on the pages (2.9): a typed box left empty prints "not filled" in orange. */
+  /* Page 2 on the pages: a typed box left empty prints "not filled" in orange. */
   .rp-page .rp-nf { color: #9a3b00; font-style: italic; font-weight: 400; }
   .rp-tile .v .rp-nf { font-size: 13px; }
   .rp-tiles.t3 { grid-template-columns: repeat(3, 1fr); }
@@ -635,7 +709,7 @@
   .rp-blk { margin: 0 0 9px; }
   .rp-blk.joined { margin-bottom: 0; }   /* a table block with the next block of the same table right under it */
   table.rp-dt { table-layout: fixed; margin: 0; }
-  /* A bit more color (2.9): each section heading a dark teal band with a gold line under it, as
+  /* A bit more color: each section heading a dark teal band with a gold line under it, as
      the original update's bars; a gold line under the page's head; pale blue tiles; each key message's icon in a soft
      circle of the brand's colors in turn. They mean nothing: the data's colors are the only ones with a meaning. */
   .rp-page h3 { font-size: 13px; color: #fff; background: var(--wsda-dark-teal); margin: 0 0 5px; padding: 2px 7px 1px;
@@ -694,7 +768,7 @@
   .rp-foot { margin: 0 -40px; padding: 7px 40px 9px; background: var(--dark-blue-10); border-top: 2px solid var(--wsda-dark-teal); font-size: 10px; color: var(--black-80); }
   .rp-foot .hot { font-size: 11.5px; color: var(--black-80); }
   .rp-foot .hot b { color: var(--wsda-dark-teal); }
-  /* The Report view's "Figures | Fill in" (2.9) and Figures, page 1's figures on screen for reading (report-figures.js).
+  /* The Report view's "Figures | Fill in" and Figures, page 1's figures on screen for reading (report-figures.js).
      With Figures shown the form and the pages are kept out of sight but drawn (body.rp-fig), so a print from Figures
      prints the update's pages; Figures itself never prints. */
   .ov-to-rp { margin-left: auto; border: 0; background: none; padding: 0; font: inherit; font-size: 0.875rem; color: var(--wsda-dark-blue);
@@ -809,6 +883,8 @@
 <div class="field check" id="em-past-field"><label id="em-past-label"><input type="checkbox" id="em-past"> Show closed positives</label>
 <details class="refine" id="em-past-fold" hidden><summary>Closed zones</summary>
 <label><input type="checkbox" id="em-past-rings"> Draw their rings</label></details></div>
+<div class="field" id="em-counties-field" hidden><div class="ctl-row"><span class="ctl">Counties</span><span class="unit-switch" id="em-shade" role="group" aria-label="Show the counties plain or shaded by their premises"><button type="button" class="btn" data-shade="plain" aria-pressed="true">Plain</button><button type="button" class="btn" data-shade="shaded" aria-pressed="false">Shaded by premises</button></span></div>
+<div id="em-locations-field" class="em-locations-field" hidden><label><input type="checkbox" id="em-locations" checked> Show exact locations (points, zones, sites)</label><p class="help-note">Off: the map and its picture show only how many premises each county has.</p></div></div>
 <div class="field" id="em-rings-field"><div class="ctl-row"><span class="ctl">Rings</span><span class="unit-switch" role="group" aria-label="Distance unit"><button type="button" class="btn" id="em-unit-km" data-unit="km" aria-pressed="true">km</button><button type="button" class="btn" id="em-unit-mi" data-unit="mi" aria-pressed="false">miles</button></span></div><div id="em-rings"></div><p class="status err" id="em-rings-msg" role="alert" hidden></p></div>
 <div class="field" id="em-show-field"><div class="ctl-row"><span class="ctl">Show</span><span class="unit-switch show-switch" id="em-show" role="group" aria-label="Show the rings, the zones or both"><button type="button" class="btn" data-show="rings" aria-pressed="true">Rings</button><button type="button" class="btn" data-show="zones" aria-pressed="false" disabled>Zones</button><button type="button" class="btn" data-show="both" aria-pressed="false" disabled>Both</button></span></div></div>
 <details class="refine" id="em-zone-fold"><summary>Use a zone file</summary>
@@ -834,7 +910,8 @@
 <div class="ctl-row"><span class="ctl">Layers</span><span class="links"><button type="button" id="em-layers-all">All</button> &middot; <button type="button" id="em-layers-clear">Clear</button></span></div>
 <div id="em-layers" role="group" aria-label="Layers to check"></div>
 <div id="em-cvi-field" hidden><div class="ctl-row"><span class="ctl">Animal movements</span></div>
-<fieldset class="checklist" aria-label="Animal movements"><label title="The CVI premises a movement left from or went to inside the zones: on the map, in the map picture and in the Export. Off each time files are loaded."><input type="checkbox" id="em-cvi"><span class="lg-cvi" aria-hidden="true"><span class="cvi-o"></span><span class="cvi-d"></span></span>CVI movements</label></fieldset></div>
+<fieldset class="checklist" aria-label="Animal movements"><label title="The CVI premises a movement left from or went to inside the zones: on the map, in the map picture and in the Export. Off each time files are loaded."><input type="checkbox" id="em-cvi"><span class="lg-cvi" aria-hidden="true"><span class="cvi-o"></span><span class="cvi-d"></span></span>CVI movements</label></fieldset>
+<div id="em-lines-field" class="em-lines-field" hidden><label><input type="checkbox" id="em-lines"> Draw movement lines</label><p class="help-note">Off each time files are loaded. Orange: animals leaving a zone; blue: arriving. Thicker: more animals.</p></div></div>
 </div></details>
 <details class="section" id="options-fold" data-section="options"><summary>More options</summary><div class="section-body">
 <div class="field"><label class="ctl" for="em-basemap">Basemap</label><select id="em-basemap" class="export-input"></select><p id="basemap-note" class="muted"></p></div>
@@ -845,6 +922,7 @@
 <div class="tip-row"><label><input type="checkbox" class="pc-on" id="pc-density" data-layer="density"> Population density (2020 Census tracts)</label></div>
 <p id="pc-msg" class="status err" role="alert" hidden></p></div>
 <div class="field check"><label><input type="checkbox" id="em-coarse"> Include locations known only roughly</label></div>
+<div class="field" id="em-match-field" hidden><label class="ctl" for="em-match">CVI premises near a positive</label><span class="nowrap">within <input type="number" id="em-match" min="1" step="1" class="export-input" style="width: 6rem"> <span id="em-match-unit">m</span></span><p class="muted">The By-positive tab lists the CVI premises this close to a positive as possibly the same premises.</p></div>
 </div></details>
 <details class="section" id="export-fold" data-section="export"><summary>Export &amp; Preview</summary><div class="section-body">
 <div class="field"><label class="ctl" for="em-png-background">Map picture background</label>
@@ -885,7 +963,7 @@
 <div role="status"><div id="em-boxes" class="count-cards">
 <div class="count-card" id="box-detected" hidden><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-em-icon="span" aria-hidden="true"></span>Detected</span><span class="card-note"></span></div>
 <div class="count-card" id="box-positives"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="geo-alt-fill" aria-hidden="true"></span>Active</span><span class="card-note"></span></div>
-<div class="count-card" id="box-past" title="Positives whose surveillance ended by the day (or by the second date). Still under quarantine: a Quarantine Release after that date; with none, a Quarantine Status of Under quarantine; with neither, not known (in a table without a Quarantine Status column, still under quarantine). The status describes today, so for an earlier date a Released row without a release date counts as released."><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="clock-history" aria-hidden="true"></span>Closed</span><span class="card-note"></span></div>
+<div class="count-card" id="box-past" title="Positives whose surveillance ended by the day (or by the second date). Still under quarantine: a Quarantine Release after that date; with none, a Quarantine Status of Under quarantine; with neither, not known (in a table without a Quarantine Status column, still under quarantine). The status describes today, so for an earlier date a Released row without a release date counts as released. Washington's positives only: one outside Washington (by its State, else its County, else its map point) is not counted."><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="clock-history" aria-hidden="true"></span>Closed</span><span class="card-note"></span></div>
 <div class="count-card" id="box-last"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="calendar-event" aria-hidden="true"></span>Last positive</span><span class="card-note"></span></div>
 <div class="count-card" id="box-inside"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="bullseye" aria-hidden="true"></span>Sites inside the zones</span><span class="card-note"></span></div>
 </div>
@@ -900,9 +978,12 @@
 <div class="live" role="status" aria-live="polite"><div id="screenshot-status" class="status info" hidden></div></div>
 <div id="em-zero" class="status warn" role="status">Load a positives file to see the positives and their zones.</div>
 <p class="muted map-alt" id="em-map-alt" hidden>The map's results are listed in the tabs below.</p>
+<div class="em-picker" id="em-picker" hidden><span class="pick-label" id="em-picker-label">Show</span><details id="em-picker-fold"><summary id="em-picker-line" aria-describedby="em-picker-label">All positives</summary><div class="pick-panel" role="group" aria-label="Positives to show"><input type="search" id="em-picker-search" placeholder="Find by Case ID, county or name" aria-label="Find a positive by its Case ID, county or name"><div id="em-picker-list"></div></div></details><span id="em-picker-chips"></span><button type="button" class="btn" id="em-picker-all" hidden>Show all</button></div>
+<p id="em-picker-note" role="status" hidden></p>
 <div class="tool-switch" role="group" aria-label="Results">
 <button type="button" class="btn" id="show-inside" data-tab="inside" aria-pressed="true">Inside the zones</button>
 <button type="button" class="btn" id="show-cvi" data-tab="cvi" aria-pressed="false">CVI movements</button>
+<button type="button" class="btn" id="show-bypositive" data-tab="bypositive" aria-pressed="false">By positive</button>
 </div>
 <section class="tab-panel em-results" id="tab-inside" aria-labelledby="show-inside"></section>
 <section class="tab-panel em-results" id="tab-cvi" aria-labelledby="show-cvi" hidden>
@@ -924,25 +1005,30 @@
 <div id="cvi-result"></div>
 </div>
 </section>
+<section class="tab-panel em-results" id="tab-bypositive" aria-labelledby="show-bypositive" hidden>
+<input type="search" id="em-bp-search" placeholder="Find by Case ID, county or premises name" aria-label="Find a positive by its Case ID, county or premises name">
+<div id="em-bp-line"></div>
+<div id="em-bp-folds"></div>
+</section>
 </div>
 <div id="view-overview" hidden>
 <div class="ts-ov-badge"><div class="ts-badge" id="ov-badge"></div></div>
 <section class="ov-section" id="ov-s-glance" aria-labelledby="ov-h-glance"><div class="ov-section-head"><h2 id="ov-h-glance">At a glance</h2><p>The counties, animals and people of the active positives and their zones.</p><button type="button" class="ov-to-rp" id="ov-to-figures" hidden>The update's figures: Report</button></div>
 <div class="count-cards" id="ov-boxes">
-<div class="count-card" id="ov-box-counties"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="map" aria-hidden="true"></span><span id="ov-counties-words">Counties with an active</span> <span class="nowrap"><span id="ov-counties-last">positive</span><button type="button" class="tip" aria-expanded="false" data-help="ov-counties" aria-controls="help-ov-counties" aria-label="About the counties box" title="On a day: how many counties have at least one active positive (not yet closed) on the day; under it, how many counties had any positive by then, since the first. Between dates: how many counties had a positive detected between the dates; under it, how many of them have an active one. A positive whose County is blank takes the county where it is mapped.">?</button></span></span><span class="card-note"></span></div>
+<div class="count-card" id="ov-box-counties"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="map" aria-hidden="true"></span><span id="ov-counties-words">Counties with an active</span> <span class="nowrap"><span id="ov-counties-last">positive</span><button type="button" class="tip" aria-expanded="false" data-help="ov-counties" aria-controls="help-ov-counties" aria-label="About the counties box" title="On a day: how many counties have at least one active positive (not yet closed) on the day; under it, how many counties had any positive by then, since the first. Between dates: how many counties had a positive detected between the dates; under it, how many of them have an active one. A positive whose County is blank takes the county where it is mapped. Washington's counties only: the note names the active positives outside Washington (by their State, else their County, else their map point).">?</button></span></span><span class="card-note"></span></div>
 <div class="count-card" id="ov-box-animals"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="clipboard-data" aria-hidden="true"></span>Animals at the active <span class="nowrap">positives<button type="button" class="tip" aria-expanded="false" data-help="ov-animals" aria-controls="help-ov-animals" aria-label="About animals at the active positives" title="The animals at the active positives, added up from the file's inventory column. Under it: the animals counted apart, how many active positives are of each flock type, and any positive without a count (left out, never counted as zero).">?</button></span></span><span class="card-note"></span></div>
 <div class="count-card" id="ov-box-people"><strong>–</strong><span class="card-label"><span class="btn-icon card-ic" data-icon="buildings" aria-hidden="true"></span>People inside the <span class="nowrap">zones<button type="button" class="tip" aria-expanded="false" data-help="ov-people" aria-controls="help-ov-people" aria-label="About people inside the zones" title="An estimate of how many people live inside the zones, from the 2020 Census: each Census tract's people are counted by how much of the tract lies inside a zone (a tract half inside counts half its people), and zones that overlap are counted once. Only Washington's tracts are used, so people who live outside Washington are not counted. It is where people live, not a count of people exposed or sick. Human cases are the Department of Health's.">?</button></span></span><span class="card-note"></span></div>
 </div>
-<p class="help-note ov-help" id="help-ov-counties" hidden>On a day: how many counties have at least one active positive (not yet closed) on the day; under it, how many counties had any positive by then, since the first. Between dates: how many counties had a positive detected between the dates; under it, how many of them have an active one. A positive whose County is blank takes the county where it is mapped.</p>
+<p class="help-note ov-help" id="help-ov-counties" hidden>On a day: how many counties have at least one active positive (not yet closed) on the day; under it, how many counties had any positive by then, since the first. Between dates: how many counties had a positive detected between the dates; under it, how many of them have an active one. A positive whose County is blank takes the county where it is mapped. Washington's counties only: the note names the active positives outside Washington (by their State, else their County, else their map point).</p>
 <p class="help-note ov-help" id="help-ov-animals" hidden>The animals at the active positives, added up from the file's inventory column. Under it: the animals counted apart, how many active positives are of each flock type, and any positive without a count (left out, never counted as zero).</p>
 <p class="help-note ov-help" id="help-ov-people" hidden>An estimate of how many people live inside the zones, from the 2020 Census: each Census tract's people are counted by how much of the tract lies inside a zone (a tract half inside counts half its people), and zones that overlap are counted once. Only Washington's tracts are used, so people who live outside Washington are not counted. It is where people live, not a count of people exposed or sick. Human cases are the Department of Health's.</p>
 </section>
 <div class="ov-by" id="ov-by" hidden><span class="ctl" id="ov-by-head">Columns by</span><div class="ts-switch" role="group" aria-labelledby="ov-by-head"><button type="button" class="btn" data-by="status" aria-pressed="true">Status</button><button type="button" class="btn" data-by="animal" aria-pressed="false">Animal</button></div></div>
 <section class="ov-section" id="ov-s-time" aria-labelledby="ov-h-time"><div class="ov-section-head"><h2 id="ov-h-time">Over time</h2><p id="ov-time-help">One column per week, to today. The line is the day; click a column to move the day to its end.</p></div>
-<div class="ov-panel" id="ov-time"><h3>Positives over time<span class="fold-sum" id="em-chart-sum"></span><button type="button" class="tip" aria-expanded="false" data-help="ov-time" aria-controls="help-ov-time" aria-label="About positives over time" title="One column per week (or per month for a long outbreak), up to today: solid for active positives, outlined for closed ones, gray after the day (On a day) or outside the dates (Between dates). Columns by Animal: one color per kind, active and closed together, and a positive naming more than one kind under Several kinds. On a day, the line is the day and a column moves the day to its end; Between dates, the band is the dates and a column shows that week or month alone. The column again goes back to the opening dates.">?</button></h3><p class="help-note" id="help-ov-time" hidden>One column per week (or per month for a long outbreak), up to today: solid for active positives, outlined for closed ones, gray after the day (On a day) or outside the dates (Between dates). Columns by Animal: one color per kind, active and closed together, and a positive naming more than one kind under Several kinds. On a day, the line is the day and a column moves the day to its end; Between dates, the band is the dates and a column shows that week or month alone. The column again goes back to the opening dates.</p><div id="em-chart"></div><div class="muted" id="em-chart-note" hidden></div></div>
+<div class="ov-panel" id="ov-time"><h3>Positives over time<span class="fold-sum" id="em-chart-sum"></span><button type="button" class="tip" aria-expanded="false" data-help="ov-time" aria-controls="help-ov-time" aria-label="About positives over time" title="One column per week (or per month for a long outbreak), up to today: solid for active positives, outlined for closed ones, gray after the day (On a day) or outside the dates (Between dates). Columns by Animal: one color per kind, active and closed together, and a positive naming more than one kind under Several kinds. On a day, the line is the day and a column moves the day to its end; Between dates, the band is the dates and a column shows that week or month alone. The column again goes back to the opening dates. Washington's positives only: the note under the chart counts those outside Washington.">?</button></h3><p class="help-note" id="help-ov-time" hidden>One column per week (or per month for a long outbreak), up to today: solid for active positives, outlined for closed ones, gray after the day (On a day) or outside the dates (Between dates). Columns by Animal: one color per kind, active and closed together, and a positive naming more than one kind under Several kinds. On a day, the line is the day and a column moves the day to its end; Between dates, the band is the dates and a column shows that week or month alone. The column again goes back to the opening dates. Washington's positives only: the note under the chart counts those outside Washington.</p><div id="em-chart"></div><div class="muted" id="em-chart-note" hidden></div></div>
 </section>
 <section class="ov-section" id="ov-s-county" aria-labelledby="ov-h-county"><div class="ov-section-head"><h2 id="ov-h-county">By county</h2><p>Where the positives are, active and closed.</p></div>
-<div class="ov-pair"><div class="ov-panel" id="ov-county"><h3>Positives by county<button type="button" class="tip" aria-expanded="false" data-help="ov-county" aria-controls="help-ov-county" aria-label="About positives by county" title="The positives of the view by county (On a day: by the day; Between dates: detected between the dates): the solid bar active, the outlined bar closed. Columns by Animal: one color per kind, active and closed together. A positive whose County is blank takes the county where it is mapped.">?</button></h3><p class="help-note" id="help-ov-county" hidden>The positives of the view by county (On a day: by the day; Between dates: detected between the dates): the solid bar active, the outlined bar closed. Columns by Animal: one color per kind, active and closed together. A positive whose County is blank takes the county where it is mapped.</p><div id="ov-county-chart"></div></div><div class="ov-panel ov-table" id="ov-counties"><h3>Counties</h3><div id="ov-counties-table"></div></div></div>
+<div class="ov-pair"><div class="ov-panel" id="ov-county"><h3>Positives by county<button type="button" class="tip" aria-expanded="false" data-help="ov-county" aria-controls="help-ov-county" aria-label="About positives by county" title="The positives of the view by county (On a day: by the day; Between dates: detected between the dates): the solid bar active, the outlined bar closed. Columns by Animal: one color per kind, active and closed together. A positive whose County is blank takes the county where it is mapped. Positives outside Washington (by their State, else their County, else their map point) share one bar, named Outside Washington.">?</button></h3><p class="help-note" id="help-ov-county" hidden>The positives of the view by county (On a day: by the day; Between dates: detected between the dates): the solid bar active, the outlined bar closed. Columns by Animal: one color per kind, active and closed together. A positive whose County is blank takes the county where it is mapped. Positives outside Washington (by their State, else their County, else their map point) share one bar, named Outside Washington.</p><div id="ov-county-chart"></div></div><div class="ov-panel ov-table" id="ov-counties"><h3>Counties</h3><div id="ov-counties-table"></div></div></div>
 </section>
 <section class="ov-section" id="ov-s-zones" aria-labelledby="ov-h-zones"><div class="ov-section-head"><h2 id="ov-h-zones">Inside the zones</h2><p>The sites of each ticked layer, by zone.</p></div>
 <div class="ov-panel" id="ov-layer"><h3>Sites inside the zones by layer<button type="button" class="tip" aria-expanded="false" data-help="ov-layer" aria-controls="help-ov-layer" aria-label="About sites inside the zones by layer" title="How many sites of each ticked layer lie inside the zones, by zone: with rings, each site in the smallest ring that holds it; with a zone file, in each zone that holds it.">?</button></h3><p class="help-note" id="help-ov-layer" hidden>How many sites of each ticked layer lie inside the zones, by zone: with rings, each site in the smallest ring that holds it; with a zone file, in each zone that holds it.</p><div id="ov-layer-chart"></div></div>
@@ -976,6 +1062,7 @@
 <textarea id="rp-own" aria-label="Your own status sentence" hidden></textarea>
 <div class="warning" id="rp-status-warn" role="status" hidden></div></fieldset>
 <div id="rp-livestock">
+<button type="button" class="rp-to-card" id="rp-to-lv" hidden><span id="rp-to-lv-w">Livestock card</span> <span aria-hidden="true">&darr;</span></button>
 <label for="rp-milk">Milk testing stage (National Milk Testing Strategy)</label><select id="rp-milk"></select>
 <div id="rp-milk-own" hidden><label for="rp-milk-stage">The stage</label><input type="text" id="rp-milk-stage">
 <label for="rp-milk-text">The sentence after it</label><textarea id="rp-milk-text"></textarea></div>
@@ -1038,7 +1125,7 @@
 </section>
 </main>
 <footer class="foot"><p class="foot-line"><span class="agency">Washington State Department of Agriculture</span> &middot;
-  Runs entirely in this browser tab; the files you load are never uploaded. &middot; <span class="version">Version 2.9.1 (2026-11-16)</span></p>
+  Runs entirely in this browser tab; the files you load are never uploaded. &middot; <span class="version">Version 2.9.3 (2026-12-07)</span></p>
   <div data-wsda-glossary></div></footer>
 <script src="../shared/release.js"></script>
 <script src="../shared/zip.js"></script>

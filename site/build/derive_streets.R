@@ -1,12 +1,12 @@
 #!/usr/bin/env Rscript
-# Derive geo/streets-wa.js, the County Focus "Streets (vector)" PNG background (S9), from the files
+# Derive geo/streets-wa.js, the County Focus "Streets (vector)" PNG background, from the files
 # CVI draws it from, in CVI's reference/tiger_wa/. All public sources, as CVI's comments name them:
 #   primary_wa.rds, secondary_wa.rds, places_wa.rds   U.S. Census Bureau TIGER/Line roads and places (public domain)
 #   rivers_poly_wa.rds                                 USGS National Hydrography Dataset, NHDArea wide rivers (public domain)
 #   coast_wa.rds, lakes_wa.rds, rivers_wa.rds,
 #   urban_wa.rds                                       Natural Earth coastline, lakes, rivers and urban areas (public domain)
 # One-off, developer-time step; the page never runs R. Each source's SHA-256 is printed and written into the output,
-# so a later run on changed files shows.
+# so a run on changed files shows it.
 #
 # Usage (from the repository root):
 #   Rscript site/build/derive_streets.R [<path to CVI's reference/tiger_wa>] [--out <folder>]

@@ -116,7 +116,7 @@
 
   // The binned scalings' bins (CVI's .compute_radius): breaks from the positive values (quantile; natural = Fisher with
   // the quantile fallback), each value's bin by cut(include.lowest), NA as bin 1. null where computeRadius gives every
-  // circle the middle radius. Shared by the map's circles and the legend (S1.1), so a legend tier gets its bin's radius.
+  // circle the middle radius. Shared by the map's circles and the legend, so a legend tier gets its bin's radius.
   function binsOf(values, scaling, nBins) {
     const v = values.map(x => (x === null || Number.isNaN(x) || x < 0) ? 0 : x);
     if (!v.length) return null;
@@ -182,7 +182,7 @@
     return { values: t.values, radii, cviRadii: t.radii };
   }
 
-  // Focus sizing (S5): one exact partition for BOTH point and nested legend radii, always 4-24 px.
+  // Focus sizing: one exact partition for BOTH point and nested legend radii, always 4-24 px.
   // The caller requests a new result when data/scaling/bins change; no mutable cache survives across calls.
   // Existing WA/Flow helpers above keep their own behavior. Fisher is called only by binsOf, once at most;
   // tier midpoints and their actual-map radii use that same partition, not a second classification of the tiers.

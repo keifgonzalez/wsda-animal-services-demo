@@ -1,4 +1,4 @@
-# WSDA Animal Services Visualization Platform: the site
+# WSDA Animal Services Dashboards: the site
 
 Static web pages that show animal movement and facility data on maps, charts and branded pictures. Everything runs in
 the browser tab: nothing is installed, nothing is uploaded, and the pages make no network request unless you pick an
@@ -10,7 +10,7 @@ online background map. The data comes from the files you load; the site itself h
 |---|---|
 | `index.html` | The starting page. Load your files (a ZIP, several files or a folder), see which dashboard each file is for and whether each dashboard is ready, then open a dashboard in its own tab. "What data does this need?" lists every dataset each dashboard reads, and offers a sample bundle to try. |
 | `cvi/index.html` | **CVI Traceability**: animal movements from certificates of veterinary inspection. Four views (WA State county map, National Flow between Washington and other states, County Focus on picked counties, and Premise Lookup with buffers around sites), charts, previews, a ZIP export, branded PNG maps and time-series GIFs. |
-| `emergency/index.html` | **Emergency Response (preview)**: positives of an animal disease emergency (HPAI first) on a map with their zones (rings around each positive, or a zone file), the facility and premises sites inside the zones and the nearest one for a layer with nothing inside, the CVI movements that left from or arrived inside the zones. Current and past positives (those still under quarantine counted), the rows that cannot be mapped listed, a date window with a play by week or month, km or miles, an Overview beside the map (the counties and animals at the current positives, the people who live inside the zones, positives over time, bars by county and by layer, the counties and positives tables), the results as CSV files and `zones.geojson` in one ZIP, a branded map picture (PNG), and a Report view that makes the monthly HPAI update from the loaded table (a form beside the update's letter-size pages, printed with the browser's Save as PDF, and "Figures", the update's figures on screen with a hover on each; "Making the HPAI update" explains it). New World screwworm is a second type, as an example of adding one. |
+| `emergency/index.html` | **Emergency Response**: positives of an animal disease emergency (HPAI first) on a map with their zones (rings around each positive, or a zone file), the facility and premises sites inside the zones and the nearest one for a layer with nothing inside, the CVI movements that left from or arrived inside the zones. Current and past positives (those still under quarantine counted), the rows that cannot be mapped listed, a date window with a play by week or month, km or miles, an Overview beside the map (the counties and animals at the current positives, the people who live inside the zones, positives over time, bars by county and by layer, the counties and positives tables), the results as CSV files and `zones.geojson` in one ZIP, a branded map picture (PNG), the positive picker ("Show": one or more positives, or a county's, and only what belongs to them in the tabs), the "By positive" tab (for each positive, the CVI premises within the match distance that may be it, "This is the premises" and the movements to and from it, the sites and CVIs in its zones), the map's click popup, movement lines (joined by county pair, or by positive zoomed in), counties shaded by their premises with the exact locations shown or hidden (a map and picture for sharing), and a Report view that makes the monthly HPAI update from the loaded table (a form beside the update's letter-size pages, printed with the browser's Save as PDF, and "Figures", the update's figures on screen with a hover on each; "Making the HPAI update" explains it). New World screwworm is a second type, as an example of adding one. |
 | `infrastructure/index.html` | **Infrastructure**: facility layers (packing plants, markets, feedlots, fairgrounds and more) on a map with filters and details, optional CVI activity, and a branded PNG. No CVI master table needed. |
 
 ## Open it
@@ -72,20 +72,18 @@ a copy for another host leaves out CARTO and Esri, whose terms cover WSDA's own 
 
 ## Known limits of the CVI and Infrastructure release
 
-Where a later change is planned, the entry number in `docs/FUTURE_ENHANCEMENTS.md` is given.
-
-- **Location precision (CVI's P1-3; entry 2).** A facility file's `geo_source` column says how exact each location is.
+- **Location precision.** A facility file's `geo_source` column says how exact each location is.
   Only the Infrastructure dashboard's PNG reads it, as CVI's PNG does: `google_city` (a town's center) is counted as
   town-level and `none` as not placed (written exactly so, in lower case); a blank, missing or other value counts as a
   precise location. Elsewhere it only labels a `google_city` point "town-level location" in its name and its click
   details: the live maps draw every point that has coordinates, `none` and town-level ones included, and Premise
   Lookup measures every point with coordinates as precise. This follows in a small update once CVI settles its rules.
-- **Agricultural coverage (S12; entry 3).** Not included. The Infrastructure dashboard shows a grayed "Coverage
-  (planned)" control. It is developed with the Emergency dashboard.
-- **Facility colors written as names (entry 8).** A layer color given as a name (such as `teal`) or as `hsl()` is
+- **Agricultural coverage.** Not included. The Infrastructure dashboard shows a grayed "Coverage
+  (planned)" control.
+- **Facility colors written as names.** A layer color given as a name (such as `teal`) or as `hsl()` is
   drawn as written but compared as text only, so it can share a shape with the same color written in hex, without the
   legend's note. Colors in hex and `rgb()` or `rgba()` are read as the browser reads them.
-- **Very large CVI master tables (entry 12).** A master is read whole and takes about 25 times its file size in the
+- **Very large CVI master tables.** A master is read whole and takes about 25 times its file size in the
   browser's memory, so a master much above 50 MB may be slow or fail to load, and the page does not say that size is
   the reason. Masters as CVI writes them are far smaller.
 - **A count written "Inf".** An animal count written `Inf` (R's infinity) shows as "Inf animals" on a county's circle
@@ -134,6 +132,5 @@ Where a later change is planned, the entry number in `docs/FUTURE_ENHANCEMENTS.m
 ## For developers
 
 - How the pages are built, a file map and where to change what: [`docs/DEVELOPER_GUIDE.md`](../docs/DEVELOPER_GUIDE.md).
-- The tests and the full regression chain: [`tests/README.md`](../tests/README.md).
-- Where the page differs from CVI's own app on purpose: [`docs/DELIBERATE_DIFFERENCES.md`](../docs/DELIBERATE_DIFFERENCES.md).
+- The automated tests are kept in WSDA's development repository.
 - Data sources, licenses and how the map files were made: [`PROVENANCE.md`](PROVENANCE.md).

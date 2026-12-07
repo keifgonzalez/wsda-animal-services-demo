@@ -4,7 +4,7 @@
 #   Rscript --vanilla check_hpai_table.R <the table .csv> [<the report .txt>] [<a day, YYYY-MM-DD>] [<the update's date>]
 # The report goes to the second path, else to hpai_table_check_YYYY-MM-DD.txt beside this script. It is printed in
 # the window too. The third, for the project's tests, is the day the page is taken to be opened on, in place of today
-# ("today", or none, for today). The fourth is the date of the HPAI update to count its figures on (2.9): a date, or
+# ("today", or none, for today). The fourth is the date of the HPAI update to count its figures on: a date, or
 # "ask" to ask for it in the window (CHECK_HPAI_TABLE.bat), Enter for today; none, today.
 #
 # Base R only: no packages, nothing installed. The table is only read: never changed, never copied. Nothing else is
@@ -16,15 +16,15 @@
 # words; a column with many different values, or a long value, is counted, not listed. A value found in one row
 # only (other than a status, closed or quarantine word), or one holding a date, a coordinate, a county's name or a
 # Case ID, is shown by its shape (each letter an a, each digit a 9), as is a column name of that kind. Flock/Herd
-# Inventory and Depop Inventory are added up over every row (2.8), to compare with the HPAI update's "birds affected".
-# At the end, the HPAI update's page 1 figures as the update counts them (2.9, site/emergency/report.js) on the
+# Inventory and Depop Inventory are added up over every row, to compare with the HPAI update's "birds affected".
+# At the end, the HPAI update's page 1 figures as the update counts them (site/emergency/report.js) on the
 # update's date, to compare with an update already sent: the counties by their number and counts only, never names.
 #
 # The page's rules are written again here, from site/emergency/rules.js, types.js and types/hpai.js and the CSV
 # reader site/cvi/app/csv.js: the columns it reads (the first name the file has wins, any case; a name holding
 # address, location, street or premise is never read), the dates it reads (YYYY-MM-DD, YYYY/M/D or M/D/YYYY, a time
 # after them ignored), the coordinates it maps, and each positive's group (active, closed, still under quarantine,
-# not known, not mapped) on the last detection date and on the day the check is run, as the page opens (2.5: "On a
+# not known, not mapped) on the last detection date and on the day the check is run, as the page opens ("On a
 # day" on today, "Between dates" from the first detection to today). The project's unit suite runs this script on the
 # synthetic tables and compares its counts with the page's.
 
@@ -62,12 +62,13 @@ ROLE_NAMES <- list(
   lat = c("case lat", "lat", "latitude", "y"),
   lon = c("case long", "long", "lon", "lng", "longitude", "x"),
   county = c("county"),
-  species = c("species", "species group"))
+  species = c("species", "species group"),
+  state = c("state", "state or province", "state/province", "province"))
 # How the report names each role.
 ROLE_WORDS <- c(id = "the positive's ID", disease = "the disease", status = "testing status",
   quarantine = "quarantine released", quarantineStatus = "quarantine status", closed = "closed or not",
   closedDate = "surveillance ended", flockType = "flock type", inventory = "animals", shown = "shown in the hover",
-  lat = "latitude", lon = "longitude", county = "county", species = "animal kind")
+  lat = "latitude", lon = "longitude", county = "county", species = "animal kind", state = "state or province")
 PRIVATE <- "address|location|street|premise"
 # The testing statuses (a file without the status column gives every positive the first).
 STATUSES <- list(Confirmed = c("confirmed", "positive"), Presumptive = c("presumptive", "presumptive positive"),
@@ -75,12 +76,12 @@ STATUSES <- list(Confirmed = c("confirmed", "positive"), Presumptive = c("presum
 CLOSED_VALUES <- c("closed", "yes", "y", "true", "1")
 QUARANTINE_UNDER <- c("under quarantine", "quarantined", "in quarantine")
 QUARANTINE_RELEASED <- c("released", "lifted")
-# The kinds of animal (types/hpai.js kinds, 2.8): each kind's label and species words, in order. A species is every
+# The kinds of animal (types/hpai.js kinds): each kind's label and species words, in order. A species is every
 # kind with a word at the start of one of its words ("Cattle, Chicken" is "Birds and Cattle"), except a word inside a
 # longer word of another kind ("Pigeon" is birds, not a pig); no species, the first kind; a species no kind names, the
 # last kind, "not listed". A species written as not known yet (BLANK_SPECIES, the whole value with every mark taken
-# out: "N/A", "Not known", "-", "?") counts as none (rules.js, 2.9.1). A weak word (WEAK) names its kind only when no
-# other word names a kind: "Sheep flock" is other animals (types/hpai.js "weak", 2.9.1).
+# out: "N/A", "Not known", "-", "?") counts as none (rules.js). A weak word (WEAK) names its kind only when no
+# other word names a kind: "Sheep flock" is other animals (types/hpai.js "weak").
 BLANK_SPECIES <- c("unknown", "na", "tbd", "unknownspecies", "speciesunknown", "notknown", "unk")
 WEAK <- c("flock")
 KINDS <- list(
@@ -97,6 +98,20 @@ KINDS <- list(
 # Washington's box, a little wide (rules.js): a pair unusable as written that falls in it the other way round looks
 # swapped; a mapped pair outside it is counted (a pair just over the border, in Oregon say, is inside it).
 WA <- c(south = 45.5, north = 49.1, west = -124.9, east = -116.9)
+# The places a State may name outside Washington (rules.js PLACES): the other 49 states, the District of
+# Columbia, the five inhabited territories, Canada's 13 provinces and territories; by code or name, any capitals.
+PLACES <- c(AL = "Alabama", AK = "Alaska", AZ = "Arizona", AR = "Arkansas", CA = "California", CO = "Colorado",
+  CT = "Connecticut", DE = "Delaware", FL = "Florida", GA = "Georgia", HI = "Hawaii", ID = "Idaho", IL = "Illinois",
+  IN = "Indiana", IA = "Iowa", KS = "Kansas", KY = "Kentucky", LA = "Louisiana", ME = "Maine", MD = "Maryland",
+  MA = "Massachusetts", MI = "Michigan", MN = "Minnesota", MS = "Mississippi", MO = "Missouri", MT = "Montana",
+  NE = "Nebraska", NV = "Nevada", NH = "New Hampshire", NJ = "New Jersey", NM = "New Mexico", NY = "New York",
+  NC = "North Carolina", ND = "North Dakota", OH = "Ohio", OK = "Oklahoma", OR = "Oregon", PA = "Pennsylvania",
+  RI = "Rhode Island", SC = "South Carolina", SD = "South Dakota", TN = "Tennessee", TX = "Texas", UT = "Utah",
+  VT = "Vermont", VA = "Virginia", WV = "West Virginia", WI = "Wisconsin", WY = "Wyoming",
+  DC = "District of Columbia", AS = "American Samoa", GU = "Guam", MP = "Northern Mariana Islands",
+  PR = "Puerto Rico", VI = "U.S. Virgin Islands", AB = "Alberta", BC = "British Columbia", MB = "Manitoba",
+  NB = "New Brunswick", NL = "Newfoundland and Labrador", NS = "Nova Scotia", NT = "Northwest Territories",
+  NU = "Nunavut", ON = "Ontario", PE = "Prince Edward Island", QC = "Quebec", SK = "Saskatchewan", YT = "Yukon")
 WA_COUNTIES <- c("Adams", "Asotin", "Benton", "Chelan", "Clallam", "Clark", "Columbia", "Cowlitz", "Douglas", "Ferry",
   "Franklin", "Garfield", "Grant", "Grays Harbor", "Island", "Jefferson", "King", "Kitsap", "Kittitas", "Klickitat",
   "Lewis", "Lincoln", "Mason", "Okanogan", "Pacific", "Pend Oreille", "Pierce", "San Juan", "Skagit", "Skamania",
@@ -367,7 +382,7 @@ if (!is.na(col$inventory)) {
     " not read, ", sum(v == ""), " blank"))
 }
 
-# The animals added up over every row, mapped or not, every kind of animal (2.8), to compare with the HPAI update's
+# The animals added up over every row, mapped or not, every kind of animal, to compare with the HPAI update's
 # "birds affected" (cattle included: the update has had none so far): the
 # inventory column and Depop Inventory (not read by the page), each cell read as the inventory is. A sum is a count,
 # never a row's value as written.
@@ -479,17 +494,26 @@ lat_t <- col_cells(col$lat)
 lon_t <- col_cells(col$lon)
 lat <- number_of(lat_t)
 lon <- number_of(lon_t)
-mapped <- usable(lat, lon)
-none <- !mapped & lat_t == "" & lon_t == ""
-no_lat <- !mapped & !none & lat_t == ""
-no_lon <- !mapped & !none & !no_lat & lon_t == ""
-swapped <- !mapped & !none & !no_lat & !no_lon & !is.na(lat) & !is.na(lon) &
+# (rules.js coordinateSlip, the zones tool's): a coordinate of exactly 0, or a point outside the box that
+# falls in it with a minus sign put in or taken out, is a typing slip, not mapped.
+in_wa_box <- function(y, x) y >= WA[["south"]] & y <= WA[["north"]] & x >= WA[["west"]] & x <= WA[["east"]]
+zero_slip <- (!is.na(lat) & lat == 0) | (!is.na(lon) & lon == 0)
+sign_slip <- !zero_slip & usable(lat, lon) & !in_wa_box(lat, lon) &
+  (in_wa_box(lat, -lon) | in_wa_box(-lat, lon) | in_wa_box(-lat, -lon))
+sign_slip <- !is.na(sign_slip) & sign_slip
+mapped <- usable(lat, lon) & !zero_slip & !sign_slip
+none <- !mapped & !zero_slip & !sign_slip & lat_t == "" & lon_t == ""
+no_lat <- !mapped & !none & !zero_slip & !sign_slip & lat_t == ""
+no_lon <- !mapped & !none & !no_lat & !zero_slip & !sign_slip & lon_t == ""
+swapped <- !mapped & !none & !no_lat & !no_lon & !zero_slip & !sign_slip & !is.na(lat) & !is.na(lon) &
   lon >= WA[["south"]] & lon <= WA[["north"]] & lat >= WA[["west"]] & lat <= WA[["east"]]
-unreadable <- !mapped & !none & !no_lat & !no_lon & !swapped
+unreadable <- !mapped & !none & !no_lat & !no_lon & !swapped & !zero_slip & !sign_slip
 outside <- mapped & !(lat >= WA[["south"]] & lat <= WA[["north"]] & lon >= WA[["west"]] & lon <= WA[["east"]])
 out <- c(out, if (is.na(col$county)) "" else character(0), paste0("Coordinates: mapped ", sum(mapped), " (outside the box around Washington ", sum(outside), "), not mapped ",
   sum(!mapped)), paste0("  not mapped because: no coordinates ", sum(none), ", no latitude ", sum(no_lat), ", no longitude ", sum(no_lon),
-  ", not readable ", sum(unreadable), ", look swapped ", sum(swapped)))
+  ", not readable ", sum(unreadable), ", look swapped ", sum(swapped)),
+  paste0("  typing slips (not mapped, as the zones tool): a coordinate of 0 ", sum(zero_slip), ", a minus sign missing or extra ",
+    sum(sign_slip)))
 
 # What the page would show on the last detection date, and on the day it opens on (rules.js windowOf, isPast,
 # quarantineOf, groups, openingViews).
@@ -506,7 +530,7 @@ q_status <- ifelse(q_text %in% QUARANTINE_UNDER, "under", ifelse(q_text %in% QUA
 dates <- detected[mapped & !is.na(detected)]
 end <- if (length(dates)) max(dates) else NA_character_
 # The groups on a day: closed when its closed date is on or before the day (with no day, any closed date); without
-# one, when its closed column says so, from its release date (2.5; not a release date after the day the page is
+# one, when its closed column says so, from its release date (not a release date after the day the page is
 # opened on, which cannot be when it closed), or with neither date on any day; a closed positive's quarantine on the
 # day. Every mapped positive is counted, as the day is never before the last detection date (a positive without a
 # readable date is shown whatever the day).
@@ -552,7 +576,7 @@ if (is.na(end)) {
     "  (\"On a day\" opens on today, \"Between dates\" from the first detection to today: the same positives.)")
 }
 
-# ---- The HPAI update's figures (2.9) -------------------------------------------------------------------------------
+# ---- The HPAI update's figures -------------------------------------------------------------------------------------
 # Page 1's figures as the update counts them (site/emergency/report.js figures), on the update's date, to compare
 # with an update already sent (its PDF): every row is a case, mapped or not; a row detected after the date is left
 # out, and one without a readable detection date counts in the totals only; active or closed on the date as above;
@@ -575,16 +599,14 @@ update_note <- if (is.na(update_day)) {
   update_day <- on_day
   " (the date typed was not read as a date, so today's)"
 } else ""
-counted <- is.na(detected) | detected <= update_day
+up_to <- is.na(detected) | detected <= update_day
 past_on_update <- ifelse(!is.na(closed_date), closed_date <= update_day,
   ifelse(closed & release_closes, release <= update_day, closed))
-active_now <- counted & !past_on_update
 kinds_of <- vapply(col_cells(col$species), function(v) sub(", not listed$", "", kind_of(v)), character(1))
 has_kind <- function(k) vapply(strsplit(kinds_of, " and ", fixed = TRUE), function(x) k %in% x, logical(1))
 two_kinds <- grepl(" and ", kinds_of, fixed = TRUE)
 inv_text <- col_cells(col$inventory)
 inv <- ifelse(reads_as_animals(inv_text), as.numeric(gsub(",", "", inv_text)), NA_real_)
-flock <- counted & has_kind(names(KINDS)[1])
 f_type <- tolower(col_cells(col$flockType))
 num <- function(n) formatC(n, format = "f", digits = 0, big.mark = ",")
 # The county as report.js reads it: the County column (any capitals, with or without "County"), a Washington county by
@@ -594,6 +616,22 @@ c_text <- gsub("\\s+", " ", col_cells(col$county))
 c_key <- tolower(sub(" county$", "", c_text, ignore.case = TRUE))
 county <- ifelse(c_text != "", ifelse(c_key %in% tolower(WA_COUNTIES), WA_COUNTIES[match(c_key, tolower(WA_COUNTIES))], c_text),
   ifelse(mapped, NA_character_, "(not given)"))
+# Washington or not (as rules.js placeOf): the State when known (WA or Washington; one of PLACES: outside);
+# else the County (one of Washington's, or another name: outside); else the map point, which the page places by the
+# county shapes this check does not have: here a point inside the box around Washington is Washington's (so one just
+# over the border may count otherwise on the page); else Washington's. The figures are Washington's rows only.
+s_text <- gsub("\\s+", " ", trimws(col_cells(col$state)))
+s_key <- tolower(s_text)
+s_wa <- s_key %in% c("wa", "washington", "washington state")
+s_place <- ifelse(s_key %in% tolower(names(PLACES)), PLACES[match(s_key, tolower(names(PLACES)))],
+  ifelse(s_key %in% tolower(PLACES), PLACES[match(s_key, tolower(PLACES))], NA_character_))
+s_unknown <- nzchar(s_key) & !s_wa & is.na(s_place)
+in_box <- mapped & lat >= WA[["south"]] & lat <= WA[["north"]] & lon >= WA[["west"]] & lon <= WA[["east"]]
+wa_row <- s_wa | (is.na(s_place) & ifelse(c_text != "", c_key %in% tolower(WA_COUNTIES), ifelse(mapped, in_box, TRUE)))
+counted <- up_to & wa_row
+away <- up_to & !wa_row
+active_now <- counted & !past_on_update
+flock <- counted & has_kind(names(KINDS)[1])
 from_point <- counted & is.na(county)
 wa_counts <- sort(table(county[counted & county %in% WA_COUNTIES]), decreasing = TRUE)
 year <- substr(update_day, 1, 4)
@@ -607,6 +645,21 @@ kind_line <- function(k, word) {
     if (m) paste0(", ", m, " without a count") else "" }, ")") else "")
 }
 others <- sum(flock & !(f_type %in% c("commercial", "backyard", "")))
+# The rows outside by place: a State's name (never a county's), else how the row was placed.
+# The States not known, each once: as written when it is in at least MIN_ROWS rows and holds nothing private (a date,
+# a coordinate, a county's name, a Case ID), else by its shape ("aaaa."), as the category values above.
+unknown_states <- function() {
+  t <- table(s_text[up_to & s_unknown])
+  t <- t[order(-as.integer(t), names(t), method = "radix")]
+  shown <- ifelse(looks_private(names(t)) | as.integer(t) < MIN_ROWS, shape_of(names(t)), gsub("[[:cntrl:]]", " ", names(t)))
+  paste0("\"", unique(shown), "\"", collapse = ", ")
+}
+outside_places <- function() {
+  by <- ifelse(!is.na(s_place), s_place, ifelse(c_text != "", "a County not Washington's", "a map point outside the box"))[away]
+  n <- sort(table(by), decreasing = TRUE)
+  n <- n[order(-as.integer(n), names(n), method = "radix")]
+  paste(paste(names(n), as.integer(n)), collapse = ", ")
+}
 # A long line goes on under itself, indented, so the report reads without scrolling sideways in Notepad.
 wrap <- function(x) unlist(lapply(x, function(l) {
   lead <- nchar(l) - nchar(sub("^ +", "", l))
@@ -614,7 +667,7 @@ wrap <- function(x) unlist(lapply(x, function(l) {
 }))
 fig_lines <- c(paste0("The HPAI update's figures on ", day_text(update_day), update_note, ", as the update counts them"),
   "(every row a case, mapped or not; a row detected after this date left out; counts only):",
-  paste0("  Cases: ", sum(counted), " (left out, detected after the date: ", sum(!counted), "; without a readable detection date,",
+  paste0("  Cases: ", sum(counted), " (left out, detected after the date: ", sum(!up_to), "; without a readable detection date,",
     " in the totals only: ", sum(counted & is.na(detected)), "; without a map point: ", sum(counted & !mapped), ")"),
   paste0("  Active on the date: ", sum(active_now), " (", paste(vapply(names(KINDS), function(k) paste(tolower(k), sum(active_now & has_kind(k))),
     character(1)), collapse = ", "), "); around a map point, so with zones: ", sum(active_now & mapped)),
@@ -636,7 +689,11 @@ fig_lines <- c(paste0("The HPAI update's figures on ", day_text(update_day), upd
     "finds their county from the point; not counted in the counties here)") else character(0),
   paste0("  This year (", year, "): ", plural(sum(dated & substr(detected, 1, 4) == year), "detection", "detections"),
     "; the last detection in ", if (is.na(last)) "no month (no readable date)" else month_year(last)),
-  paste0("  Premises detected more than once (the same map point): ", sum(points > 1), " (", sum(points[points > 1]), " cases)"))
+  paste0("  Premises detected more than once (the same map point): ", sum(points > 1), " (", sum(points[points > 1]), " cases)"),
+  if (any(away)) paste0("  Outside Washington, not counted above: ", plural(sum(away), "case", "cases"), ", ",
+    sum(away & !past_on_update), " active; ", outside_places()) else "  Outside Washington, not counted above: none",
+  if (any(up_to & s_unknown)) paste0("  A State the page does not know (it names it to check; counted by its County or map point ",
+    "meanwhile): ", plural(sum(up_to & s_unknown), "case", "cases"), ", written ", unknown_states()) else character(0))
 out <- c(out, "", wrap(fig_lines))
 
 out <- c(out, "", paste0("Saved as ", basename(report_path), " beside CHECK_HPAI_TABLE.bat. Read it before sending it."))

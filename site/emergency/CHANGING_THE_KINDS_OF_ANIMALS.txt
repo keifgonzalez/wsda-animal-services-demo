@@ -16,8 +16,9 @@ Each kind gets its own:
   - color in the Overview's "Columns by: Animal"
   - total in the counts
 
-Changing that one file is the whole change for this page. The work-PC table
-check keeps a copy you change too (Part D), and two more are the maintainer's.
+Changing that one file is the whole change for this page. The HPAI table check
+keeps a copy you change too (Part D), and two more are for the person who
+looks after the dashboards.
 
 
 BEFORE YOU START
@@ -35,9 +36,9 @@ BEFORE YOU START
       read those. (Or first turn it off: Edit, Substitutions, Smart Quotes.)
   - After each change: save hpai.js (File, Save), then reload the Emergency
     page in the browser (F5 on Windows, Command-R on a Mac).
-  - On the R drive, a changed file changes the page for everyone, and the next
-    version's folder replaces it. Send your change to the platform's maintainer
-    so it goes into the next version too.
+  - On the shared drive, a changed file changes the page for everyone, and the next
+    version's folder replaces it. Send your change to the person who looks
+    after the dashboards so it goes into the next version too.
 
 
 PART A.  ADDING A WORD
@@ -124,8 +125,8 @@ Do:
 
 Expect:
   - "Animals" has four ticks: Birds, Cattle, Mink, Other animals.
-  - In the platform's made-up test file ("test-tables/em_rules_species.csv",
-    which comes with its tests), these species change like this:
+  - In a made-up table ("em_rules_species.csv" in WSDA's tests), these
+    species change like this:
 
       Species       Before                         After
       ------------  -----------------------------  -----------------------------
@@ -183,15 +184,15 @@ What the page refuses (each gives the red notice)
   - a kind with no words (only the last kind may have none)
 
 
-PART D.  THE WORK-PC TABLE CHECK KEEPS ITS OWN COPY
-===================================================
+PART D.  THE HPAI TABLE CHECK KEEPS ITS OWN COPY
+================================================
 
 The HPAI table check (the small tool that checks the agency's HPAI table on the
-work PC, in the tools/work-pc folder) keeps its own copy of the same words, so it
-can run without the dashboard. Open its file, check_hpai_table.R, in Notepad or
-TextEdit the same way and make the same two changes. Its lines are written a
-little differently (double quotes, and c(...) around each list), so copy them
-from here:
+computer that keeps it, in the tools/work-pc folder) keeps its own copy of the
+same words, so it can run without the dashboard. Open its file,
+check_hpai_table.R, in Notepad or TextEdit the same way and make the same two
+changes. Its lines are written a little differently (double quotes, and c(...)
+around each list), so copy them from here:
 
   - Under the Cattle line, the line that starts:
 
@@ -205,10 +206,10 @@ from here:
 
       "mink", 
 
-Tell the platform's maintainer you changed both files: the platform's automatic
-checks flag it when the two lists differ.
+Tell the person who looks after the dashboards you changed both files: the
+dashboards' automatic checks flag it when the two lists differ.
 
-Two more copies are the maintainer's to change, together: the HPAI zones tool
+Two more copies are theirs to change, together: the HPAI zones tool
 (tools/arcgis-zones/zone_rules.py) and the public ArcGIS dashboard's counting
 rules. Until they change too, the public map and dashboard count that species as
 before.
@@ -240,8 +241,9 @@ A slip in the writing itself (curly quotes, a missing comma, quote or bracket):
 
 To fix: undo the last change (Edit, Undo), or compare your lines with the ones
 above, then save and reload again. Still stuck: put back your copy (delete
-hpai.js, then rename the copy to hpai.js), and ask the platform's maintainer.
+hpai.js, then rename the copy to hpai.js), and ask the person who looks after
+the dashboards.
 
-For a maintainer: the other parts of a type file are explained at the top of
-hpai.js, and "Adding an emergency type" in docs/DEVELOPER_GUIDE.md says how to
-add a type.
+For whoever looks after the dashboards: the other parts of a type file are
+explained at the top of hpai.js, and "Adding an emergency type" in
+docs/DEVELOPER_GUIDE.md says how to add a type.

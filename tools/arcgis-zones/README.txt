@@ -11,14 +11,14 @@ The table
   The cases table (public through its view) holds eleven of them: Confirmed
   Diagnosis, Date Reported, Close Date, Quarantine Release, Quarantine Status,
   Status, County, State, Flock/Herd Type, Flock/Herd Inventory, Species, for
-  the bird cases only (see "Birds only"). A cases table published before 2.9.1
-  has nine: add Quarantine_Status and State as String fields (its item page >
+  the bird cases only (see "Birds only"). A cases table with only nine of
+  these fields: add Quarantine_Status and State as String fields (its item page >
   Data > Fields > Add), then tick both in its public view's fields (the view's
   item page > Visualization or Settings > Define view), so the public sees
   them. Publishing it again from a new starter file makes a new item instead:
   its public view must then be made again, and the dashboard's expression
   pointed at the new view's item ID.
-  A zones layer published before 2.9.1 has no Animal field: add it to WSDA
+  A zones layer with no Animal field: add it to WSDA
   HPAI Zones (source) as a String field of 100 characters (the same place).
   Then check the zones view's fields (its item page > Data > Fields): Animal
   must not be among them; if it is, untick it (Visualization or Settings >
@@ -26,7 +26,7 @@ The table
   there.
 
 Birds only
-  For now the public sees birds only (the Emergency dashboard, for staff,
+  The public sees birds only (the Emergency dashboard, for staff,
   shows every animal). Each run writes every case's zones, but only bird
   cases' zones are shown to the public (Online_Live = Yes), and the cases
   table holds only the bird cases. A case of birds and another animal
@@ -45,6 +45,12 @@ What it does
     characters; today's map cuts it at 254) and its Animal;
   - replaces everything in the zones layer and in the cases table (eleven
     fields, no location; the bird cases only);
+  - counts Washington's cases only, decided as the Emergency dashboard
+    does (see "The rules, in short"): a case outside Washington gets zones
+    only when its 10 km ring reaches into Washington, with a notice that it
+    is outside Washington (naming the state or province when its State is
+    one the tool knows), and stays out of the cases table (saved apart in
+    hpai-cases-outside.csv);
   - prints a check to compare with the update: cases, active, counties
     affected, active surveillance areas, and the rows to fix.
   Nothing has to be closed by hand, and the public never sees a zone twice
@@ -77,7 +83,7 @@ Once: the new layers
   1. In ArcGIS Pro: a new project saved in the tool's folder, then Catalog
      pane > right-click Toolboxes > Add Toolbox > HPAI_Zones.pyt. Save the
      project and open it each time (the build directions' step 1).
-  2. Run "Make the starter file" into a folder on the R drive. It writes
+  2. Run "Make the starter file" into a folder on the shared drive. It writes
      hpai_zones_starter.gdb with an empty zones layer (HPAI_Zones) and an
      empty cases table (HPAI_Cases), their fields already set up.
   3. Add HPAI_Zones to a map, then Share > Web Layer (Feature), title
@@ -119,43 +125,61 @@ Each month
   5. Each run also saves, in the folder: the check as
      hpai_zones_check_<date>.txt (every list in full: the messages name ten
      rows, then "and N more"), and hpai-cases-public.csv (the cases table's
-     rows and eleven columns; a copy for your records, nothing to upload). A
-     case detected after today (a date typed wrongly) is left out of the
-     cases table and its file, and the check lists it to fix.
+     rows and eleven columns; a copy for your records, nothing to upload),
+     and hpai-cases-outside.csv (the cases outside Washington by the same
+     rules, the same eleven columns and Place: the state or province, else
+     the County as written, else "Outside Washington"; only the header row
+     when there are none; for your records, nothing to upload). A case
+     detected after today (a date typed wrongly) is left out of the cases
+     table and both files, and the check lists it to fix.
 
 What the check says
   Cases                       every row detected on or before the date
   Active                      the active ones, by kind ("2 flocks, 1 dairy
                               herd"; flocks are Birds, dairy herds Cattle)
+  Outside Washington          the cases outside, not counted above, by
+                              place, and how many are active
   Counties affected           Washington's counties among the cases
   Active surveillance areas   active cases with a map point (each has zones),
                               then by animal and how many are on the public
                               map
-  Each of the first three also gives the public dashboard's number (birds
-  only): compare the dashboard's tiles with that one. In the by-animal
-  numbers a case naming two kinds counts in both, so they can add up to more
-  than the total.
-  TO FIX IN THE TABLE         rows to fix, each by its row in Excel and
-                              its Case ID: coordinates that are swapped, not
-                              a number, half missing, a 0, or with a
-                              minus sign missing or extra (no zones until
-                              fixed); coordinates outside Washington or with
-                              fewer than 4 decimals (drawn; check them); a
-                              cell holding several lines (a stray quote
-                              mark); a Species, Status or Flock/Herd Type
-                              over 40 characters (public as written); dates
-                              that could not be read; a case detected after
-                              today; a Quarantine
-                              Release later than today; a County that is not
-                              one of Washington's 39; a State that is not
-                              Washington; a Quarantine Status other than
-                              "Under quarantine" or "Released"; an inventory
-                              that is not a whole number; a Species the tool
-                              does not recognize; a Species naming two kinds;
-                              a blank Species (see "Species" below).
+  Cases, Active and Counties affected also give the public dashboard's
+  number (birds only): compare the dashboard's tiles with that one. In the
+  by-animal numbers a case naming two kinds counts in both, so they can add
+  up to more than the total.
+  TO FIX IN THE TABLE         rows to fix, each by its row in Excel and its
+                              Case ID: coordinates that are swapped, not a
+                              number, half missing, a 0, or with a minus sign
+                              missing or extra (no zones until fixed); a
+                              Washington case's coordinates outside Washington,
+                              or coordinates with fewer than 4 decimals (drawn;
+                              check them); a cell holding several lines (a
+                              stray quote mark); a Species, Status or
+                              Flock/Herd Type over 40 characters (public as
+                              written); dates that could not be read; a case
+                              detected after today; a Quarantine Release later
+                              than today; a State of Washington with a County
+                              that is not one of Washington's 39; a County that
+                              is not Washington's whose map point is in
+                              Washington (a misspelling, such as "Snohomosh"?
+                              counted outside until fixed); a State outside
+                              Washington whose map point is well inside
+                              Washington ("WY" typed for "WA"? counted outside
+                              until fixed); a State the tool does not know
+                              ("Wash.": write WA, Washington, or the state or
+                              province); a Quarantine Status other than "Under
+                              quarantine" or "Released"; an inventory that is
+                              not a whole number; a Species the tool does not
+                              recognize; a Species naming two kinds; a blank
+                              Species (see "Species" below).
   The numbers match the Emergency dashboard's Report view for the same table
-  and date. One difference: a case with a map point but no County counts as
-  "county not given" here (the dashboard takes the county its point is in).
+  and date; the dashboard also leaves out a point with a minus
+  sign missing or extra, or a 0, as the tool does. Two differences: a case
+  with a map point but no County counts as "county not given" here (the
+  dashboard takes the county its point is in); and a case with only a map
+  point (no State, no County) is placed by the tool's own outline of
+  Washington, which can differ from the dashboard's counties within about a
+  kilometer of the state line.
 
 Species
   Each zone's Animal field (for staff; the public view leaves it out) says
@@ -191,6 +215,12 @@ Species
     stops until it is fixed, and hpai-cases-public.csv is not written.
 
 The rules, in short
+  - Washington or not, in this order: the State, when it is WA, Washington,
+    or another state, territory or Canadian province (its name or its two
+    letters); else the County (one of Washington's 39, or another name:
+    outside); else the map point (inside Washington or within 2 km of it);
+    with none of them, Washington's. A State the tool does not know
+    ("Wash.") is listed to fix and the County or map point decides.
   - A case is closed when its Close Date is on or before the date; without
     one, when Status says closed and its Quarantine Release is on or before
     the date (a release later than today does not count); without either,
@@ -218,6 +248,20 @@ If it stops
   birds), for a blank Species where the type names another animal, for a digit
   in Species or Flock/Herd Type, for a PUBLIC_ANIMALS it cannot use, and for a
   value too long or too large for its field (the write would fail every time).
+  On a bird case it also stops for a County that is not one of Washington's
+  39 (a case in Washington) or a State it does not know, and for a Status,
+  Flock/Herd Type or Quarantine Status that is blank or not one of these
+  (any capitals):
+    Status              Active, Closed (the public map shows a site gray only
+                        when its Status says Closed)
+    Flock/Herd Type     Backyard, Commercial
+    Quarantine Status   Under quarantine, Released
+  The message names each row, what was typed, and why.
+  The check file (hpai_zones_check_<date>.txt) names cases by row and Case ID:
+  it says RESTRICTED at the top; keep it with the table, never share it.
+  Additional information goes into every public pop-up: any < or > typed
+  there is taken out. Records selected in a layer make no difference: the
+  tool always uses and replaces the whole layer.
   Check only lists them under "A REAL RUN WILL STOP".
   "FAILED while adding ...": the rows added were removed again, so that layer
   is as it was before the run; the message says if the zones layer was
@@ -228,9 +272,10 @@ Showing other animals
   public may see another kind of animal. The developer changes one line in
   zone_rules.py, near the top:
     PUBLIC_ANIMALS = ('birds',)     becomes   ('birds', 'cattle')
-  then the tool is copied to the work PC again, and a Check only run, then a
-  real run, are done. That run shows the cattle cases' zones and puts the
-  cattle rows in the cases table. The public dashboard then needs:
+  then the tool is copied again to the computer that runs ArcGIS Pro, and
+  a Check only run, then a real run, are done. That run shows the cattle
+  cases' zones and puts the cattle rows in the cases table. The public
+  dashboard then needs:
   - the Status banner's and Cases in Washington's is_bird filters checked
     (they count birds only, as the update does);
   - the Livestock cases tile, kept here for that day: Indicator, Sum of
@@ -250,7 +295,5 @@ For the developer
   Species no word names counts there); check the Animal field's length (the
   check says what it needs); the public sees it only when it is added to
   PUBLIC_ANIMALS.
-  The tests compare the tool with the dashboard row by row on the synthetic
-  tables in test-tables/. From the repository's root:
-    python3 -m unittest discover -s tools/arcgis-zones/tests -v
-  (Python 3.9 or later and Node; tests/fake_arcpy stands in for ArcGIS.)
+  WSDA's tests (kept in its development repository) compare the tool with
+  the dashboard row by row on made-up tables.

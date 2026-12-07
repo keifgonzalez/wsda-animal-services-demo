@@ -1,4 +1,4 @@
-/* Emergency Response, the Report view's "Figures" (2.9, E2): page 1's figures on screen, full width, for reading, not
+/* Emergency Response, the Report view's "Figures": page 1's figures on screen, full width, for reading, not
  * printing: the fallback should the ArcGIS Dashboard not be available. Internal only: the map shows each case at its
  * own place, which the printed update never does, so Figures is never printed (index.html's print styles).
  *
@@ -115,7 +115,8 @@
       ' <span aria-hidden="true">×</span></button>' : '';
     const count = (lst.of === null ? lst.rows.length : lst.rows.length + ' of ' + lst.of) + ' · ' + RP.SIZE_LINE;
     box.innerHTML =
-      '<div class="rp-panel">' + banner + tiles + '<div class="rp-src">' + esc(w.source) + '</div></div>' +
+      '<div class="rp-panel">' + banner + tiles + '<div class="rp-src">' + esc(w.source) + '</div>' +
+        (w.outside ? '<div class="rp-src rp-outside">' + esc(w.outside) + '</div>' : '') + '</div>' +
       '<div class="rp-grid"><div class="rp-panel" id="rp-fig-map"><h3>Where the cases have been' + lookSwitch + '</h3>' + mapSvg(f, o) +
         '<div class="rp-src">' + (look === 'places' ? 'Each case at its place in the table (internal; never printed).' : 'Click a county to list its cases.') + '</div></div>' +
       '<div class="rp-panel" id="rp-fig-counties">' + h3('Cases by county', fmt(f.cases) + ' in all · click a county') +

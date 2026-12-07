@@ -41,14 +41,16 @@
       applyTo: 'open',
       unit: 'km'
     },
+    // Premise PINs by Species (key premises) are never suggested, so they are unticked when the files load; staff
+    // tick them when they want them.
     layers: {
       bySpecies: [
         { words: ['cattle', 'dairy', 'bovine', 'cow', 'calf'],
-          keys: ['premises', 'milkproducer', 'markets', 'feedlots', 'fairgrounds', 'disposal'] },
+          keys: ['milkproducer', 'markets', 'feedlots', 'fairgrounds', 'disposal'] },
         { words: ['horse', 'equine', 'sheep', 'ovine', 'goat', 'caprine', 'swine', 'pig', 'hog', 'dog', 'canine'],
-          keys: ['premises', 'markets', 'fairgrounds', 'disposal'] }
+          keys: ['markets', 'fairgrounds', 'disposal'] }
       ],
-      default: ['premises', 'milkproducer', 'markets', 'feedlots', 'fairgrounds', 'disposal']
+      default: ['milkproducer', 'markets', 'feedlots', 'fairgrounds', 'disposal']
     },
     links: [
       { label: 'USDA APHIS: New World screwworm', url: 'https://www.aphis.usda.gov/livestock-poultry-disease/cattle/ticks/screwworm' },

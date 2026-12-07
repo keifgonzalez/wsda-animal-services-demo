@@ -65,15 +65,15 @@
 the words in its Species column. The kinds and their words are kept in one file, <span class="file">hpai.js</span>,
 in the dashboards&rsquo; folder under <span class="file">site/emergency/types/</span>. Each kind gets its own mark on
 the map, its own tick under &ldquo;Animals&rdquo;, its own row in the legend and the map picture&rsquo;s key, its own
-color in the Overview, and its own totals. Changing that one file is the whole change for this page; the work-PC
-table check keeps a copy you change too, and two more are the maintainer&rsquo;s (<a href="#r">the last part</a>).</p>
+color in the Overview, and its own totals. Changing that one file is the whole change for this page; the HPAI table
+check keeps a copy you change too, and two more are for the person who looks after the dashboards (<a href="#r">the last part</a>).</p>
 
 <nav><b>On this page</b><ol>
   <li><a href="#start">Before you start</a></li>
   <li><a href="#word">Adding a word</a></li>
   <li><a href="#mink">Worked example: show mink apart</a></li>
   <li><a href="#rules">The rules</a></li>
-  <li><a href="#r">The work-PC table check</a></li>
+  <li><a href="#r">The HPAI table check</a></li>
   <li><a href="#slip">What a slip looks like</a></li>
 </ol></nav>
 
@@ -91,8 +91,8 @@ table check keeps a copy you change too, and two more are the maintainer&rsquo;s
 </ul>
 <div class="box warn"><b>Copy, don&rsquo;t type.</b> Use the Copy buttons below. TextEdit turns typed quotes into curly
 ones (&lsquo; &rsquo;), which the page cannot read. (Or first turn it off: Edit, Substitutions, Smart Quotes.)</div>
-<div class="box warn"><b>On the R drive</b>, a changed file changes the page for everyone, and the next version&rsquo;s
-folder replaces it. Send your change to the platform&rsquo;s maintainer so it goes into the next version too.</div>
+<div class="box warn"><b>On the shared drive</b>, a changed file changes the page for everyone, and the next version&rsquo;s
+folder replaces it. Send your change to the person who looks after the dashboards so it goes into the next version too.</div>
 
 <h2 id="word">Adding a word</h2>
 <p>Use this when the line under the value boxes names a species the page does not know, for example
@@ -127,8 +127,8 @@ opossum&rdquo;); Birds and Cattle count by the kind&rsquo;s name (&ldquo;1.2M bi
 is left in both, the page shows a red notice (see &ldquo;What a slip looks like&rdquo;).</p>
 <h3><span class="step">3</span>Check the page</h3>
 <p>Save, reload the page, and load your positives file. &ldquo;Animals&rdquo; now has four ticks: Birds, Cattle, Mink, Other animals.</p>
-<p>In the platform&rsquo;s made-up test file (<span class="file">test-tables/em_rules_species.csv</span>, which comes with
-its tests), these species change like this:</p>
+<p>In a made-up table (<span class="file">em_rules_species.csv</span> in WSDA&rsquo;s tests), these species change like
+this:</p>
 <table>
   <tr><th>Species in the file</th><th>Before</th><th>After</th></tr>
   <tr><td>Chicken</td><td><svg class="mk" viewBox="0 0 14 14" aria-label="circle"><circle cx="7" cy="7" r="5.2"/></svg>Birds</td><td><svg class="mk" viewBox="0 0 14 14" aria-label="circle"><circle cx="7" cy="7" r="5.2"/></svg>Birds</td></tr>
@@ -171,8 +171,8 @@ its tests), these species change like this:</p>
     notice.</dd>
 </dl>
 
-<h2 id="r">The work-PC table check keeps its own copy</h2>
-<p>The HPAI table check (the small tool that checks the agency&rsquo;s HPAI table on the work PC, in the
+<h2 id="r">The HPAI table check keeps its own copy</h2>
+<p>The HPAI table check (the small tool that checks the agency&rsquo;s HPAI table on the computer that keeps it, in the
 <span class="file">tools/work-pc/</span> folder) keeps its own copy of the same words, so it can run without the
 dashboard. Open its file, <span class="file">check_hpai_table.R</span>, in Notepad or TextEdit the same way and make
 the same two changes. Its lines are written a little differently (double quotes, and <span class="file">c(&hellip;)</span>
@@ -180,9 +180,9 @@ around each list), so copy them from here:</p>
 <div class="paste find"><span class="label">Find the line that starts</span><code>  Cattle = c(</code></div>
 <div class="paste"><span class="label">Paste right under it</span><code>  Mink = c("mink"),</code></div>
 <div class="paste find"><span class="label">In the line that starts `Other animals` = c(, delete</span><code>"mink", </code></div>
-<p class="muted">Tell the platform&rsquo;s maintainer you changed both files: the platform&rsquo;s automatic checks flag
+<p class="muted">Tell the person who looks after the dashboards you changed both files: the dashboards&rsquo; automatic checks flag
 it when the two lists differ.</p>
-<p class="muted">Two more copies are the maintainer&rsquo;s to change, together: the HPAI zones tool
+<p class="muted">Two more copies are theirs to change, together: the HPAI zones tool
 (<span class="file">tools/arcgis-zones/zone_rules.py</span>) and the public ArcGIS dashboard&rsquo;s counting rules.
 Until they change too, the public map and dashboard count that species as before.</p>
 
@@ -201,8 +201,8 @@ Mink and Other animals.</p>
 curly or a missing comma or bracket, or the file is missing.</div>
 <p><b>To fix:</b> undo the last change (Edit, Undo), or compare your lines with the ones above, then save and reload
 again. Still stuck: put back your copy (delete <span class="file">hpai.js</span>, then rename the copy to
-<span class="file">hpai.js</span>), and ask the platform&rsquo;s maintainer.</p>
-<p class="muted">For a maintainer: the other parts of a type file are explained at the top of
+<span class="file">hpai.js</span>), and ask the person who looks after the dashboards.</p>
+<p class="muted">For whoever looks after the dashboards: the other parts of a type file are explained at the top of
 <span class="file">hpai.js</span>, and &ldquo;Adding an emergency type&rdquo; in
 <span class="file">docs/DEVELOPER_GUIDE.md</span> says how to add a type.</p>
 </main>

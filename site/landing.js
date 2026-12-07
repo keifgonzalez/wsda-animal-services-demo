@@ -1,4 +1,4 @@
-/* Landing page (F1): profile cards, then the user's files through the shared loader and the data checklist
+/* Landing page: profile cards, then the user's files through the shared loader and the data checklist
  * (bundle.json banner, datasets found / missing, features on / off, what each file is used as), then a clear next
  * step: "Open the CVI map" when its data is found, otherwise what is missing.
  * Each dashboard opens in its own tab, reused on the next click, and receives the files it uses in memory
@@ -6,14 +6,14 @@
  * the dashboards the bundle is for; the first available one gets the checklist. CVI and Infrastructure each have a
  * selected checklist; a bundle for a dashboard in preparation, or for one this site does not have, is reported in
  * the next step and on the cards.
- * All-in-one bundles (AB): once files are loaded, every available card shows its readiness from
+ * All-in-one bundles: once files are loaded, every available card shows its readiness from
  * the one load ("Ready.", "Ready; off with these files: …", "Needs: …", "Choose a file …"), worked out as switching
  * to it would (checklist.checkFor). A ready card opens its dashboard with one click, without switching the checklist;
  * one tab per click, never several at once (browsers allow one new tab per click). The list in bundle.json is
  * advice, not a lock: an unlisted dashboard says "Not listed in this bundle." and can still be opened.
  * "What data does this need?" (shared/guide.js) is a section of this page, linked from the cards, the intro
  * and the next step whenever data is missing; it offers the all-in-one synthetic sample for every dashboard as a
- * download (AB; the only sample button: the per-dashboard samples remain for the tests and the
+ * download (the only sample button: the per-dashboard samples remain for the tests and the
  * Infrastructure dashboard's own loader). The sample is built from the county label points, so geo/wa-counties.js
  * is read only when it is first asked for.
  * Kept short: the guide's parts are folded until used (a link to
@@ -48,14 +48,14 @@
       open: 'Open Infrastructure', map: 'Infrastructure', mapFeature: 'facility-files', list: root.WSDA.profiles.infrastructure,
       about: 'Facility layers on a map, with filters, details and exports. No CVI master needed.' }
   ];
-  // The all-in-one sample (AB): the Full tier's files in cvi/ and facilities/ folders, for every dashboard.
+  // The all-in-one sample: the Full tier's files in cvi/ and facilities/ folders, for every dashboard.
   const ALL_IN_ONE = { build: async () => {
     await needGeo();
     const all = root.WSDA.sample.allDashboards(root.CVIWA_GEO.labels);
     return { fileName: all.fileName, bytes: root.WSDA.sample.zip(all.entries) };
   } };
   let CHECKED = PROFILES[0];
-  // ready: each other card's readiness, by profile id, for the checklist version in readyKey (AB).
+  // ready: each other card's readiness, by profile id, for the checklist version in readyKey.
   const state = { version: 0, loading: false, result: null, op: 0, opened: null, selected: 'cvi', switchNote: null,
     ready: Object.create(null), readyKey: null, cards: { next: null, checking: false } };
   const $ = id => document.getElementById(id);
@@ -185,7 +185,7 @@
   // open the dashboard, recheck the loaded files for another dashboard, or nothing yet (Infrastructure opens only
   // with a usable facility file once files are loaded; the CVI map opens without files instead).
   // A card other than the selected one opens its dashboard directly when its readiness (for the current checklist
-  // version) says it can; otherwise its button checks the loaded files for it, as before (AB).
+  // version) says it can; otherwise its button checks the loaded files for it.
   function paintCards(cl, next, checking) {
     state.cards = { next, checking };
     const loaded = !!(cl && cl.load && cl.load.items.length);
@@ -307,7 +307,7 @@
     const res = cl.result, items = new Map(cl.load.items.map(i => [i.id, i])), banner = (cl.bundle && cl.bundle.banner) || null;
     const synthetic = !!(cl.bundle && cl.bundle.info && cl.bundle.info.synthetic);   // the sample: marked on its pictures
     const used = new Set(p.list.features.flatMap(f => f.needs.map(n => n.dataset))), kinds = p.list.handoffKinds || [];
-    // Also every found dataset of the kinds the profile names (CVI: facility layers and the manifest, S5).
+    // Also every found dataset of the kinds the profile names (CVI: facility layers and the manifest).
     const found = res.datasets.filter(d => (used.has(d.id) || kinds.includes(d.kind)) && d.status === 'found'
       && items.has(d.fileId));
     return async () => {
@@ -342,7 +342,7 @@
     if (!p || state.loading || cl.busy) return null;
     let payload = null;
     if (p !== CHECKED && cl.load && cl.load.items.length) {
-      // A ready card opens directly with its own recognition (AB); any other card checks the files for it first.
+      // A ready card opens directly with its own recognition; any other card checks the files for it first.
       const r = state.ready[p.id];
       if (!(r && r.check && r.readiness.open && r.version === cl.version)) { selectProfile(id, true); return null; }
       payload = payloadFor(p, { result: r.check.result, load: cl.load, bundle: cl.bundle });

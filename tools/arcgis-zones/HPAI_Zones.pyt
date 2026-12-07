@@ -41,6 +41,23 @@ def fields_of(data):
     return [(f.name, f.type, f.length) for f in arcpy.ListFields(data)]
 
 
+# The check file's first line: it names cases by row and Case ID, so it stays with the table.
+RESTRICTED = ('RESTRICTED: this check names cases by their row and Case ID in the HPAI table. Keep it in the HPAI '
+              'zones folder with the table; do not share or publish it.')
+
+# Shown beside the zones layer or the cases table when the layer picked has records selected or a definition query:
+# ArcGIS Pro then shows its own "Use the selected records" there, which this tool does not follow (it replaces every
+# zone, so following a selection would leave the old zones that are not selected beside the new ones).
+WHOLE_LAYER = ('This layer has records selected (or a definition query). That makes no difference here: the tool '
+               'always uses the whole layer and replaces everything in it, so "Use the selected records" can stay off.')
+
+
+def limited(layer):
+    """Whether a layer in the map shows only part of its data: records selected, or a definition query."""
+    d = arcpy.Describe(layer)
+    return bool(getattr(d, 'FIDSet', '') or getattr(d, 'whereClause', ''))
+
+
 def source_of(data):
     """The data behind a layer (its feature class, table or service), so a layer's selection or definition query
     never limits what is replaced."""
@@ -149,8 +166,9 @@ class RebuildZones(object):
         return
 
     def updateMessages(self, parameters):
-        """Shown in the window before anything runs: the table's problems (coordinates to fix as a warning), and a
-        zones layer or cases table the tool will not write to."""
+        """Shown in the window before anything runs: the table's problems (coordinates to fix as a warning), a
+        zones layer or cases table the tool will not write to, and one with records selected or filtered (a warning:
+        the tool uses the whole layer)."""
         table, zones, cases = parameters[0], parameters[1], parameters[2]
         # Each box checked on its own, so a problem with one never hides another's; anything unexpected is left to the
         # run, which says what is wrong.
@@ -172,6 +190,8 @@ class RebuildZones(object):
                             Z.check_system(arcpy.Describe(src).spatialReference.factoryCode))
                 if problems:
                     zones.setErrorMessage(' '.join(problems))
+                elif limited(zones.valueAsText):
+                    zones.setWarningMessage(WHOLE_LAYER)
         except Exception:
             pass
         try:
@@ -180,6 +200,8 @@ class RebuildZones(object):
                 problems = Z.check_case_fields(fields_of(src))[0] or Z.check_online(src, 'cases table')
                 if problems:
                     cases.setErrorMessage(' '.join(problems))
+                elif limited(cases.valueAsText):
+                    cases.setWarningMessage(WHOLE_LAYER)
         except Exception:
             pass
         return
@@ -220,7 +242,7 @@ class RebuildZones(object):
             path = os.path.join(folder, 'hpai_zones_check_' + stamp + '.txt')
             try:
                 with open(path, 'w', encoding='utf-8', newline='\r\n') as f:
-                    f.write('\n'.join(log) + '\n')
+                    f.write(RESTRICTED + '\n\n' + '\n'.join(log) + '\n')
                 arcpy.AddMessage('Saved as ' + path)
             except OSError as e:
                 arcpy.AddWarning('The check file could not be saved in the folder (' + str(e) + '); the messages '
@@ -235,9 +257,11 @@ class RebuildZones(object):
             return stop(str(e))
         if not any(c.lat is not None for c in table.cases):
             return stop('0 of ' + str(len(table.cases)) + ' rows have a map point (probably the wrong file).')
-        other = (p[4].valueAsText or '').strip()
+        typed = (p[4].valueAsText or '').strip()
+        other = Z.public_text(typed)
         if other:
-            say('Additional information, shown in every zone\'s public pop-up: "' + other + '"')
+            say('Additional information, shown in every zone\'s public pop-up: "' + other + '"' +
+                (' (the < and > typed were taken out)' if other != typed else ''))
         if on > today:
             say('"Active on" is after today: cases are counted as they would be on ' + Z.long_date(on) + '.', 'warning')
         zones_src = source_of(p[1].valueAsText)
@@ -254,8 +278,8 @@ class RebuildZones(object):
                 return stop(' '.join(problems))
 
         if not cases_src:
-            say('No cases table given: it is not changed in this run. If it was last filled before 2.9.1, it still holds '
-                'every animal\'s rows, public through its view: run again with WSDA HPAI Cases (source) in the Cases '
+            say('No cases table given: it is not changed in this run. If an older version of this tool last filled it, it may '
+                'still hold every animal\'s rows, public through its view: run again with WSDA HPAI Cases (source) in the Cases '
                 'table box.', 'warning')
 
         res = Z.build(table, on, today, p[4].valueAsText)
@@ -277,26 +301,30 @@ class RebuildZones(object):
 
         tell(lines[:at], full[:at_full])
 
-        # The cases file: the public cases table's rows, a copy for the records (nothing to upload). Not written when
-        # the tool cannot tell birds from other animals (no Species, or a setting it cannot use): it would hold them all.
-        csv_path = os.path.join(folder, 'hpai-cases-public.csv')
+        # The cases files: the public cases table's rows, and the cases outside Washington by the same rules;
+        # copies for the records (nothing to upload). Not written when the tool cannot tell birds from other animals
+        # (no Species, or a setting it cannot use): they would hold them all.
+        csv_path = os.path.join(folder, Z.PUBLIC_CSV)
         unsorted = Z.species_problem(table) or Z.public_setting_problem()
         if not unsorted:
-            try:
-                with open(csv_path, 'w', encoding='utf-8', newline='') as f:
-                    f.write(Z.cases_csv(table, res.today))
-            except OSError as e:
-                return stop('hpai-cases-public.csv could not be written (' + str(e) + '). If it is open in Excel, close '
-                            'it and run again.')
+            for name, outside in ((Z.PUBLIC_CSV, False), (Z.OUTSIDE_CSV, True)):
+                try:
+                    with open(os.path.join(folder, name), 'w', encoding='utf-8', newline='') as f:
+                        f.write(Z.cases_csv(table, res.today, outside))
+                except OSError as e:
+                    return stop(name + ' could not be written (' + str(e) + '). If it is open in Excel, close '
+                                'it and run again.')
 
         if check_only:
             say('[4/5] Check only: the zones layer not written (' + zones_src + ').')
             say('[5/5] Check only: the cases table not written' + (' (' + cases_src + ').' if cases_src else '.'))
             if unsorted:
-                say('      hpai-cases-public.csv not written: the tool cannot yet tell birds from other animals.')
+                say('      ' + Z.PUBLIC_CSV + ' and ' + Z.OUTSIDE_CSV + ' not written: the tool cannot yet tell birds from '
+                    'other animals.')
             else:
                 say('      Saved: ' + csv_path + ' (' + str(len(Z.case_rows(table, res.today))) + ' rows, ' +
                     str(len(Z.CASE_FIELDS)) + ' columns; a copy for your records, nothing to upload).')
+                say('      Saved: ' + outside_saved(folder, table, res))
         else:
             try:
                 write(zones_src, cases_src, case_targets, table, res, folder, stamp, csv_path, say)
@@ -336,6 +364,14 @@ def write(zones_src, cases_src, case_targets, table, res, folder, stamp, csv_pat
         say('      No cases table given: not changed.')
     say('      Also saved: ' + csv_path + ' (the same rows and ' + str(len(Z.CASE_FIELDS)) +
         ' columns; a copy for your records, nothing to upload).')
+    say('      Also saved: ' + outside_saved(folder, table, res))
+
+
+def outside_saved(folder, table, res):
+    """The line naming hpai-cases-outside.csv: its place, its rows, and that it is for the records."""
+    n = len(Z.case_rows(table, res.today, True))
+    return (os.path.join(folder, Z.OUTSIDE_CSV) + ' (' + (str(n) + (' case' if n == 1 else ' cases') if n else 'none') +
+            ' outside Washington; ' + str(len(Z.CASE_FIELDS)) + ' columns and Place; for your records, nothing to upload).')
 
 
 def replace_zones(zones_src, res, say):

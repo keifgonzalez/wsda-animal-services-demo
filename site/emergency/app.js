@@ -3,15 +3,20 @@
  * CVI master are read into the rules (rules.js), and the page draws what the rules give.
  *
  * What it draws: the value boxes and the lines under them; then, under the "Map | Overview | Report" switch, either the map
- * (map.js), its legend and the two result tabs ("Inside the zones": the "Zones" list, one fold per layer, the "nearest"
- * line, the rows not mapped; "CVI movements": CVI's own Premise Lookup match, lookup.js query, loaded unchanged, over
- * the zones), or the Overview (its three boxes, "Columns by", "Positives over time" from chart.js, the bars by county
- * and by layer, the counties and positives tables), or the Report (2.9: the update's pages, report-view.js, from the
+ * (map.js), its legend, the positive picker ("Show": all positives, or the positives, counties and zones picked; the
+ * map fades the others and fits the picks, and the tabs, the Export and the map picture follow them; the boxes, the
+ * Overview and the Report still count every positive) and the three result tabs ("Inside the zones": the "Zones" list,
+ * one fold per layer, a site inside several zones one row naming each, the "nearest" line, the rows not mapped; "CVI
+ * movements": CVI's own Premise Lookup match, lookup.js query, loaded unchanged, over the zones; "By positive": one
+ * fold per positive or zone, its own premises beside the CVI premises that may be it, the ticked ones' movements, the
+ * facilities and CVIs of its zones; names and addresses on the screen only), or the Overview (its three boxes, "Columns by", "Positives over time" from chart.js, the bars by county
+ * and by layer, the counties and positives tables), or the Report (the update's pages, report-view.js, from the
  * whole file on the report's date, beside the form; or its "Figures", page 1's figures on screen, report-figures.js).
  * Each new set of files opens on the Map, every fold closed.
  *
  * The sidebar's five folds: Load your data; Positives and zones (the type, the status ticks, the "Animals" ticks and
- * "Refine by species", the time views "On a day" and "Between dates" with the play, "Show closed positives", the rings
+ * "Refine by species", the time views "On a day" and "Between dates" with the play, "Show closed positives", "Counties:
+ * Plain | Shaded by premises" with "Show exact locations", the rings
  * and km | miles, "Rings | Zones | Both", a zone file, an added point, "Draw a zone" with draw.js); Layers to check
  * (the shared list with "Filter by attributes"); More options (basemap, neighboring regions, population, locations
  * known only roughly); Export & Preview (the ZIP of CSV files written with CVI's CSV writer, exports.js, with
@@ -35,7 +40,7 @@
   const C = root.CVIWA, M = C.map, B = C.basemaps, F = W.facilities, PN = W.population;
   const E = W.emergencyRules, T = W.emergencyTypes, EM = W.emergencyMap, Z = W.zones;
   const Lk = C.lookup, X = C.exports;
-  // A type file with a slip is not used (2.8): the page says so in red over the sidebar's folds, naming the file and,
+  // A type file with a slip is not used: the page says so in red over the sidebar's folds, naming the file and,
   // when types.js refused its type, the field (types.js problems). A type file index.html lists that never reached
   // types.js could not be read at all. Shown first, so it stands whatever the rest of the page then does.
   (function typeProblems() {
@@ -76,17 +81,26 @@
     drawn: [], drawnCount: 0, drawShape: 'freehand', zonesVersion: 0, ringGuide: false,
     prepared: null, precision: Object.create(null), attributes: Object.create(null),
     layers: Object.create(null), selectedLayers: [], includeCoarse: false, result: null, targets: [],
-    nameLayers: ['positives'],   // 2.4: the names on the map picture ("Name markers in PNG"), the positives' by default
+    nameLayers: ['positives'],   // The names on the map picture ("Name markers in PNG"), the positives' by default
     basemap: '', neighbors: Object.create(null), population: { on: { cities: false, places: false, density: false }, missing: {} },
     populationFor: null,   // the positives file the population layers were last turned on for (its path, name and size)
     tab: 'inside', view: 'map', fitNext: false, columnsBy: 'status',
-    reportDate: null,   // 2.9: the Report's date, picked on the page (today until then)
-    reportText: null,   // 2.9: the Report form's words and choices (report-form.js), for the type loaded
-    reportTexts: Object.create(null),   // 2.9: each other type's report text, kept by its id while another is loaded
-    reportMode: 'fill',   // 2.9: the Report view's "Figures | Fill in", Fill in until Figures is picked
+    reportDate: null,   // the Report's date, picked on the page (today until then)
+    reportText: null,   // the Report form's words and choices (report-form.js), for the type loaded
+    reportTexts: Object.create(null),   // each other type's report text, kept by its id while another is loaded
+    reportMode: 'fill',   // The Report view's "Figures | Fill in", Fill in until Figures is picked
     master: null, masterReason: '', cvi: { years: [], quarters: QUARTERS.slice(), species: [], rawSpecies: [], end: 'either' }, cviRes: null,
     cviKey: null,
-    cviOn: false   // 2.6: the tick "CVI movements", off at every load
+    cviOn: false,   // the tick "CVI movements", off at every load
+    linesOn: false,   // its tick "Draw movement lines", off at every load
+    shade: false, locations: true,   // "Counties": shaded by their premises, and the exact locations shown with them
+    // The positive picker over the result tabs: the positives (indexes), counties and zones (names) picked; none
+    // picked at each load ("All positives"). pickNow is what compute() made of them (null when nothing narrows).
+    picks: { positives: [], counties: [], zones: [] }, pickNow: null, pickNote: '',
+    // The By-positive tab: the folds open (null: the first one), its search, the "This is the premises" ticks (fold key
+    // -> the ticked points' keys; forgotten at each load), the positives' own premises (screen only), the master's
+    // known premises (worked out once per load) and the match distance (More options).
+    bp: { open: null, search: '', ticks: new Map() }, screen: new Map(), known: null, matchKm: E.MATCH_KM
   };
   let pendingReply = null;
   W.emergencyIcons.fill();   // the time views' pin and span (icons.js)
@@ -232,7 +246,7 @@
     renderAsOf();
     state.fitNext = true;
     // The population layers are on after each load of a positives file, so a lone positive does not open on empty
-    // gray land (2.4). Only a new positives file turns them on: adding a facility layer or a zone file to the same one
+    // gray land. Only a new positives file turns them on: adding a facility layer or a zone file to the same one
     // keeps the layers as the user left them.
     const positivesKey = ready ? [datasets.positives.path || '', datasets.positives.name, datasets.positives.file.size].join('|') : null;
     if (ready && positivesKey !== state.populationFor) {
@@ -288,7 +302,7 @@
     }
     state.prepared = prepared;
     state.precision = precision;
-    state.attributes = Object.create(null);   // 2.8: the attribute picks, cleared at each load
+    state.attributes = Object.create(null);   // the attribute picks, cleared at each load
     state.closeFolds = true;                  // and the layers' filter folds closed (renderLayers)
     state.layers = layersNow();
     const usable = Object.keys(state.layers);
@@ -304,6 +318,8 @@
     state.masterReason = '';
     state.cviKey = null;
     state.cviOn = false;
+    state.linesOn = false;
+    state.anchors = null;
     if (datasets.master) {
       try {
         const m = C.master.load(await datasets.master.file.text());
@@ -312,11 +328,13 @@
         state.masterReason = e.message;
       }
     }
+    // The places the master's movements left from and went to, with their names and addresses (the By-positive tab).
+    state.known = state.master ? E.knownPremises(state.master) : null;
     if (state.master) {
       state.cvi = { years: state.master.yearChoices.slice(), quarters: QUARTERS.slice(),
         species: state.master.speciesChoices.slice(), rawSpecies: [], end: 'either' };
     }
-    // 2.8: "Refine by species" closed with none ticked, the movement's end Either, at each load (as the animal ticks).
+    // "Refine by species" closed with none ticked, the movement's end Either, at each load (as the animal ticks).
     $('cvi-refine').open = false;
     $('cvi-refine-search').value = '';
     document.querySelector('input[name="cvi-end"][value="either"]').checked = true;
@@ -325,16 +343,23 @@
 
   // The positives read with the current type; the ticks, the rings and the unit start from the type's defaults (a
   // unit picked on the page is kept), and the window spans every readable detection. Every kind of animal is ticked
-  // again (2.7): state.readAll is the whole file, state.read the kinds ticked, which every view reads.
+  // again: state.readAll is the whole file, state.read the kinds ticked, which every view reads.
   function readPositives() {
     const f = state.positivesFile;
     stopPlay();
     state.readAll = f ? E.readPositives(f.header, f.rows, state.type, todayIso()) : null;
     state.animals = state.readAll ? E.animalKindsOf(state.readAll).map(k => k.key) : [];
-    state.species = [];   // "Refine by species" (2.8): none ticked, every species of the kinds ticked
+    state.species = [];   // "Refine by species": none ticked, every species of the kinds ticked
     $('em-refine').open = false;   // and closed with its search box empty, as the CVI tab's
     $('em-refine-search').value = '';
-    state.columnsBy = 'status';   // the Overview's "Columns by" (2.8): Status again at each load
+    state.columnsBy = 'status';   // the Overview's "Columns by": Status again at each load
+    state.picks = { positives: [], counties: [], zones: [] };   // "All positives" again at each load
+    state.pickNote = '';
+    state.bp = { open: null, search: '', ticks: new Map() };   // the By-positive tab as at first; no premises ticked
+    if (state.map && state.map.closePopup) state.map.closePopup();   // and no popup left from the last file
+    $('em-bp-search').value = '';
+    // The positives' own premises names and addresses, for the screen only (never in state.read or a file).
+    state.screen = state.readAll ? E.screenPremises(f.header, f.rows, state.type, state.readAll.positives) : new Map();
     state.read = state.readAll ? E.byAnimals(state.readAll, state.animals, state.species) : null;
     state.ticks = state.read ? E.defaultTicks(state.type, state.readAll.positives) : null;
     if (!state.unitPicked) state.unit = state.type.zones.unit;
@@ -465,7 +490,7 @@
   // The type's "?": the reference links (each opens an outside site in a new tab) and the "examples" note. A click
   // on it opens the fold, so the note is in view.
   const EXAMPLES = 'Statuses, zones and suggested layers are examples until WSDA staff confirm them.';
-  // Said when a positive is closed by its status without a close date: it closes on its release date (2.5); with
+  // Said when a positive is closed by its status without a close date: it closes on its release date; with
   // neither date, or with a release date after today, the page cannot place it in time (rules.js closedDayNotKnown).
   const BY_RELEASE = 'A positive closed by its status, with no readable close date, closes on its quarantine release date.';
   const NO_CLOSE_DAY = 'A positive closed by its status, with no readable close or release date, shows as closed on every'
@@ -505,7 +530,7 @@
 
   // The status tick boxes ("Zones around"), with each status's color and count: only the statuses the file has, and
   // none when the file has no status column (every positive then takes the type's first status). Then "Show closed
-  // positives" and its folded "Closed zones" (the tick On a day only; 2.5).
+  // positives" and its folded "Closed zones" (the tick On a day only).
   function renderStatuses() {
     const box = $('em-statuses');
     box.replaceChildren();
@@ -516,6 +541,7 @@
     $('em-past-fold').hidden = !closedShown() || past.disabled;
     $('em-past-rings').checked = state.pastRings;
     $('em-past-rings').disabled = shown() === 'zones';
+    renderShadeControl();
     if (!state.read) { box.disabled = true; return; }
     box.disabled = false;
     for (const c of E.statusChoices(state.type, state.read.positives).filter(x => x.count)) {
@@ -532,10 +558,10 @@
       box.append(label);
     }
   }
-  // "Animals" (2.7): one tick per kind among the file's positives, with its mark's shape and count, below "Zones
+  // "Animals": one tick per kind among the file's positives, with its mark's shape and count, below "Zones
   // around"; none with one kind. The kinds and counts are the whole file's, its rows not mapped too; a positive naming
-  // two kinds counts under both (2.8). An unticked kind's positives leave every view (rules.js byAnimals); unticking
-  // every kind says to tick one. With species ticked in "Refine by species" (2.8), the white tag names them instead of
+  // two kinds counts under both. An unticked kind's positives leave every view (rules.js byAnimals); unticking
+  // every kind says to tick one. With species ticked in "Refine by species", the white tag names them instead of
   // the kinds: "Harbor seal only", "Chicken, Turkey and Duck only", "Chicken, Turkey, Duck and 2 more only",
   // '"Cattle, Chicken" only'.
   const fileRows = () => state.readAll.positives.concat(state.readAll.dropped || []);
@@ -581,7 +607,7 @@
     }
     renderRefine();
   }
-  // "Refine by species" (2.8, as CVI's; closed at each load): under the "Animals" ticks, every species of the kinds
+  // "Refine by species" (as CVI's; closed at each load): under the "Animals" ticks, every species of the kinds
   // ticked under its kind's mark and name, each with its positives and animals (rules.js speciesList, the whole
   // file's). None ticked: every species of the kinds ticked; ticked: only those, everywhere. A species naming two
   // kinds is listed under each, its two ticks one pick. Past 30 species a search box narrows the list (the picks kept).
@@ -627,8 +653,39 @@
   $('em-past').addEventListener('change', () => {
     if (!state.ticks) return;
     state.ticks.pastShown = $('em-past').checked;
+    // Hidden again, the closed positives picked are un-picked, with a one-line note.
+    const closed = state.pickList ? state.pickList.closed : new Set();
+    const dropped = $('em-past').checked ? [] : state.picks.positives.filter(i => closed.has(i));
+    if (dropped.length) {
+      const names = state.pickList.list.filter(p => dropped.includes(p.index)).map(p => p.name);
+      state.picks = Object.assign({}, state.picks, { positives: state.picks.positives.filter(i => !closed.has(i)) });
+      state.pickNote = listOf(names) + (names.length === 1 ? ' is closed and no longer picked.' : ' are closed and no longer picked.');
+    }
     $('em-past-fold').hidden = !closedShown();
     state.fitNext = true;   // the view takes them in, or lets them go
+    compute();
+  });
+  // "Counties: Plain | Shaded by premises" and, while shaded, "Show exact locations": off, the map and its picture
+  // place no premises (no point, ring, zone, site, CVI premises or line), only the counties' shading. Shading turns
+  // the population layers off (their purple would mix with the blues); they can be turned on again.
+  function renderShadeControl() {
+    $('em-counties-field').hidden = !state.read;
+    document.querySelectorAll('#em-shade [data-shade]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.shade === 'shaded') === state.shade)));
+    $('em-locations-field').hidden = !state.shade;
+    $('em-locations').checked = state.locations;
+  }
+  document.querySelectorAll('#em-shade [data-shade]').forEach(b => b.addEventListener('click', () => {
+    const on = b.dataset.shade === 'shaded';
+    if (on === state.shade) return;
+    state.shade = on;
+    if (on) ['cities', 'places', 'density'].forEach(l => { if (state.population.on[l]) pcSet(l, false); });
+    renderShadeControl();
+    state.fitNext = !state.locations;
+    compute();
+  }));
+  $('em-locations').addEventListener('change', () => {
+    state.locations = $('em-locations').checked;
+    state.fitNext = true;
     compute();
   });
   $('em-past-rings').addEventListener('change', () => {
@@ -637,7 +694,7 @@
     compute();
   });
 
-  // ---- The two time views and the play (2.5) ------------------------------------------------------------------
+  // ---- The two time views and the play ------------------------------------------------------------------
   // "On a day" (the pin): one date, every positive active on it whatever its detection date (the window from the
   // file's first detection to the day); "Between dates" (the span): every positive detected between two dates, active
   // and closed, both always drawn. After a load the page opens On a day on today, and Between dates from the first
@@ -700,7 +757,7 @@
     if (win) renderPlay();
   }
   // The badge at the map's top center and above the Overview: the pin and the day, or the span and the two dates;
-  // with a kind of animal left out (2.7), a white tag after them ("Cattle only").
+  // with a kind of animal left out, a white tag after them ("Cattle only").
   function renderBadges() {
     const win = state.read ? state.window : null, only = animalsOnly();
     for (const id of ['em-badge', 'ov-badge']) {
@@ -813,6 +870,7 @@
     renderPlay();
     if (redraw && cviOn()) compute();
     else if (redraw && state.tab === 'cvi') renderCvi();
+    else if (redraw && state.tab === 'bypositive') renderByPositive();
     fitShown();
   }
   // Fits the view to what is drawn now, or when the Map is next shown.
@@ -828,7 +886,7 @@
   $('em-step').addEventListener('input', () => {
     const i = Number($('em-step').value);
     slidAt = Date.now();
-    state.sliding = true;   // 2.6: the map's CVI premises wait until the slider rests
+    state.sliding = true;   // the map's CVI premises wait until the slider rests
     root.clearTimeout(slideTimer);
     slideTimer = root.setTimeout(() => { slideTimer = null; state.sliding = false; if (cviOn()) compute(); }, PEOPLE_IDLE_MS);
     stopPlay();
@@ -1015,7 +1073,7 @@
   }
 
   // ---- Layers to check -----------------------------------------------------------------------------------------
-  // The shared list, as Infrastructure's (shared/facility-ui.js render, 2.8): the layers under their group headings,
+  // The shared list, as Infrastructure's (shared/facility-ui.js render): the layers under their group headings,
   // each ticked layer's number of sites after its filters and its fold "Filter by attributes" (one ticked list per
   // column; any value ticked in a column matches, every column must match, none ticked means no limit). A layer whose
   // file was not supplied is not listed; one that could not be used is grayed, with the reason. The type's
@@ -1035,12 +1093,14 @@
     }
     if (state.closeFolds) box.querySelectorAll('details.facility-filters[open]').forEach(d => { d.open = false; });
     state.closeFolds = false;
-    // The tick "CVI movements" (2.6), once a CVI master is read; All and Clear leave it as it is.
+    // The tick "CVI movements", once a CVI master is read; All and Clear leave it as it is.
     $('em-cvi-field').hidden = !state.master;
     $('em-cvi').checked = state.cviOn;
+    $('em-lines-field').hidden = !state.cviOn;
+    $('em-lines').checked = state.linesOn;
     renderNameMarkers();
   }
-  // The layers' order in the legend, the picture's key and "Name markers in PNG" (2.8): as the load ticks them (the
+  // The layers' order in the legend, the picture's key and "Name markers in PNG": as the load ticks them (the
   // type's suggestions first), then the rest in the files' order; kept through every click, so the legend never jumps.
   function layerOrderOf(ticked) {
     return ticked.concat(Object.keys(state.layers).filter(k => !ticked.includes(k)));
@@ -1059,7 +1119,7 @@
     if (!fold.open || !fold.classList.contains('facility-filters')) return;
     $('em-layers').querySelectorAll('details.facility-filters[open]').forEach(d => { if (d !== fold) d.open = false; });
   }, true);
-  // A layer with a value ticked in its filters: its sites that do not match are left out of everything (2.8).
+  // A layer with a value ticked in its filters: its sites that do not match are left out of everything.
   const isFiltered = key => Object.values(state.attributes[key] || {}).some(v => v.length);
   // A layer's filters in words for the Export, as the fold names them: "Type: Broilers, Layers; Grade: Grade A".
   const filtersText = key => Object.entries(state.attributes[key] || {}).filter(([, v]) => v.length)
@@ -1073,6 +1133,11 @@
   }
   $('em-cvi').addEventListener('change', () => {
     state.cviOn = $('em-cvi').checked;
+    $('em-lines-field').hidden = !state.cviOn;
+    compute();
+  });
+  $('em-lines').addEventListener('change', () => {
+    state.linesOn = $('em-lines').checked;
     compute();
   });
   $('em-layers-all').addEventListener('click', () => {
@@ -1154,17 +1219,32 @@
     state.days = { zonesMode, show, asOf: windowEnd(), sites: E.daysSince(sites, counted, windowEnd()),
       past: E.daysSince(pastSites, counted, windowEnd()) };
     state.zoneParts = { zonesMode, show, sites, ringCount: ringPart.length, pastSites, counted };   // for zones.geojson and the map picture
+    // The positive picker: the picked positives' (and zones') sites only, for the tabs, the map's highlight, the
+    // Export and the map picture; the boxes keep the whole result. Worked out again from the picked sites, so every
+    // row counts, never only the rows shown.
+    const pk = pickNow(targets, g);
+    const tabSites = pk ? E.pickedSites(sites, pk.set, pk.zones) : sites;
+    state.tabSites = tabSites;
+    state.tabResult = !pk ? state.result : tabSites.length || layers.length ? E.inside(tabSites, layers, { mode: show,
+      rings: state.rings, unit, positives: targets, includeCoarse: state.includeCoarse }) : null;
+    state.tabDays = pk ? E.daysSince(tabSites, counted, windowEnd()) : state.days.sites;
     // The legend before the map: the map's fit keeps the legend's width clear, so it must be shown first.
     state.cviKey = null;   // the zones or files changed: the CVI movements are worked out again when shown
+    state.cviAll = null;   // and, with positives picked, the count for all positives
     const cvi = cviMarks();
+    state.lines = movementLinesNow();
+    state.shades = shadesNow();
     legendArgs = [show, g, pastSites.length > 0, cvi];
     renderLegend(...legendArgs);
     drawMap(sites, pastSites, show, ringPart.length, targets, layers, cvi);
     renderBoxes();
     if (!read || state.view !== 'overview') renderChart();   // on the Overview it is drawn with the rest (renderView)
+    renderPick();
     renderTabs();
     renderInside();
     if (state.tab === 'cvi') renderCvi();
+    if (state.tab === 'bypositive') renderByPositive();
+    renderMatchField();
     // The fold's summary says its settings; the counts are in the boxes above the map (each said once).
     const sum = [];
     if (read) {
@@ -1186,6 +1266,138 @@
     state.computeMs = root.performance.now() - started;   // test hook: one redraw's time
   }
 
+  // ---- The positive picker -------------------------------------------------------------------------------------
+  // What can be picked: the positives with zones, and the closed ones while they are shown; the zone file's and the
+  // drawn zones by name while they show (Zones or Both). Nothing picked, or none of the picks among them: null, and
+  // every positive shows. Picks that are all gone (the day shown, a status unticked) go back to "All positives"
+  // with a one-line note.
+  function pickNow(targets, g) {
+    const closed = g && closedShown() ? g.past : [];
+    const list = targets.filter(p => !p.added).concat(closed);
+    const zoneNames = shown() === 'rings' ? [] : allZones().map(z => z.name);
+    state.pickList = { list, zoneNames, closed: new Set(closed.map(p => p.index)) };
+    const pk = state.picks, any = pk.positives.length + pk.counties.length + pk.zones.length > 0;
+    const set = E.pickedSet(pk, list), zones = pk.zones.filter(n => zoneNames.includes(n));
+    if (!set.size && !zones.length) {
+      if (any && state.read) {
+        const end = windowEnd();
+        state.picks = { positives: [], counties: [], zones: [] };
+        state.pickNote = 'The positives picked have no zones ' + (state.viewKind === 'range' || !end ? 'in these dates'
+          : 'on ' + E.dayLabel(end)) + ', so all positives show again.';
+      }
+      state.pickNow = null;
+      return null;
+    }
+    state.pickNow = { set, zones, line: E.pickedLine(Object.assign({}, pk, { zones }), list) };
+    return state.pickNow;
+  }
+  const noPicks = () => ({ positives: [], counties: [], zones: [] });
+  // A change of the picks: the note goes, the view fits the picked zones (or everything again), and all is redrawn.
+  function setPicks(next) {
+    state.picks = next;
+    state.pickNote = '';
+    state.fitNext = true;
+    compute();
+  }
+  // "Show", the closed list's words ("3 positives picked"), a chip with an x for each pick, "Show all", and the note
+  // under them; the list itself when open.
+  function renderPick() {
+    const box = $('em-picker'), note = $('em-picker-note'), pl = state.pickList, pk = state.pickNow;
+    box.hidden = !state.read || !pl || (!pl.list.length && !pl.zoneNames.length);
+    if (box.hidden) { note.hidden = true; $('em-picker-fold').open = false; return; }
+    $('em-picker-line').textContent = pk ? pk.line : 'All positives';
+    const chips = $('em-picker-chips'), byIndex = new Map(pl.list.map(p => [p.index, p]));
+    const chip = (text, drop) => {
+      const c = el('span', 'pick-chip', text), x = el('button', null, '\u00d7');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Stop showing only ' + text);
+      x.addEventListener('click', () => setPicks(drop()));
+      c.append(x);
+      return c;
+    };
+    const p0 = state.picks, list = [];
+    if (pk) {
+      E.pickChoices(pl.list).counties.filter(c => p0.counties.includes(c.county)).forEach(c => list.push(chip(c.county + ' County',
+        () => Object.assign({}, p0, { counties: p0.counties.filter(k => k !== c.county) }))));
+      p0.positives.filter(i => byIndex.has(i)).forEach(i => list.push(chip(byIndex.get(i).name,
+        () => Object.assign({}, p0, { positives: p0.positives.filter(k => k !== i) }))));
+      pk.zones.forEach(n => list.push(chip(n, () => Object.assign({}, p0, { zones: p0.zones.filter(k => k !== n) }))));
+    }
+    chips.replaceChildren(...list);
+    $('em-picker-all').hidden = !pk;
+    const words = state.pickNote || (pk ? 'The map, the tabs below and the Export follow the picks. The boxes above count every positive.' : '');
+    note.textContent = words;
+    note.className = state.pickNote ? 'warn' : '';
+    note.hidden = !words;
+    if ($('em-picker-fold').open) renderPickList();
+  }
+  // The open list: a search box; "All positives"; "By county (every positive in it)", the most positives first;
+  // the zones; then each positive, newest first, a closed one marked. A positive picked with its county is ticked and
+  // grayed (its county's tick picks it).
+  function renderPickList() {
+    const box = $('em-picker-list'), pl = state.pickList, pk = state.pickNow, p0 = state.picks;
+    if (!pl) return;
+    const focus = root.document.activeElement && box.contains(root.document.activeElement) ? root.document.activeElement.dataset.pick : null;
+    const scroll = box.parentNode.scrollTop;
+    const find = $('em-picker-search').value.trim().toLowerCase();
+    const hit = t => !find || String(t).toLowerCase().includes(find);
+    const ch = E.pickChoices(pl.list), out = [];
+    const tick = (key, text, on, change, extra) => {
+      const label = el('label', on ? 'on' : null), input = el('input');
+      input.type = 'checkbox'; input.checked = on; input.dataset.pick = key;
+      if (extra && extra.disabled) { input.disabled = true; label.title = extra.disabled; }
+      input.addEventListener('change', () => change(input.checked));
+      label.append(input, document.createTextNode(' ' + text));
+      if (extra && extra.closed) label.append(el('span', 'pick-closed', ' \u00b7 closed'));
+      return label;
+    };
+    if (!find) out.push(tick('all', 'All positives', !pk, on => { if (on) setPicks(noPicks()); else renderPick(); }));
+    const counties = ch.counties.filter(c => hit(c.county));
+    if (counties.length) {
+      out.push(el('div', 'pick-head', 'By county (every positive in it)'));
+      counties.forEach(c => out.push(tick('county:' + c.county, c.label, p0.counties.includes(c.county), on => setPicks(Object.assign({}, p0,
+        { counties: on ? p0.counties.concat(c.county) : p0.counties.filter(k => k !== c.county) })))));
+    }
+    const zones = pl.zoneNames.filter(hit);
+    if (zones.length) {
+      out.push(el('div', 'pick-head', 'Zones'));
+      zones.forEach(n => out.push(tick('zone:' + n, n, p0.zones.includes(n), on => setPicks(Object.assign({}, p0,
+        { zones: on ? p0.zones.concat(n) : p0.zones.filter(k => k !== n) })))));
+    }
+    const viaCounty = E.pickedSet({ counties: p0.counties }, pl.list);
+    const positives = ch.positives.filter(p => hit(p.label));
+    if (positives.length) {
+      out.push(el('div', 'pick-head', 'Positives (newest first)'));
+      positives.forEach(p => out.push(tick('p:' + p.index, p.label, p0.positives.includes(p.index) || viaCounty.has(p.index), on => setPicks(Object.assign({}, p0,
+        { positives: on ? p0.positives.concat(p.index) : p0.positives.filter(k => k !== p.index) })),
+      { closed: pl.closed.has(p.index), disabled: viaCounty.has(p.index) ? 'Picked with ' + p.county + ' County' : null })));
+    }
+    if (find && !counties.length && !zones.length && !positives.length) {
+      out.push(el('p', 'help-note', 'Nothing matches "' + $('em-picker-search').value.trim() + '".'));
+    }
+    box.replaceChildren(...out);
+    box.parentNode.scrollTop = scroll;
+    const again = focus && box.querySelector('input[data-pick="' + CSS.escape(focus) + '"]');
+    if (again) again.focus();
+  }
+  $('em-picker-fold').addEventListener('toggle', () => {
+    if (!$('em-picker-fold').open) return;
+    $('em-picker-search').value = '';
+    renderPickList();
+  });
+  $('em-picker-search').addEventListener('input', renderPickList);
+  $('em-picker-all').addEventListener('click', () => setPicks(noPicks()));
+  // The open list closes on a click outside it or on Escape.
+  root.document.addEventListener('click', e => {
+    const fold = $('em-picker-fold');
+    if (fold.open && !fold.contains(e.target)) fold.open = false;
+  });
+  $('em-picker-fold').addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    $('em-picker-fold').open = false;
+    $('em-picker-line').focus();
+  });
+
   // A zone's line in the hover: "12 days" (since the last positive, said once in the hover's last line), or "no
   // dated positive inside".
   const daysText = days => (days === null ? 'no dated positive inside' : plural(days, 'day', 'days'));
@@ -1201,6 +1413,10 @@
     if (E.isPast(p, end)) {
       lines.push({ under: 'Closed, still under quarantine', unknown: 'Closed, quarantine not known' }[E.quarantineOf(read, p, end)] || 'Closed');
     }
+    // A case outside Washington says so, with its place; it is not counted in Washington's figures.
+    const place = E.placeOf(p, root.CVIWA_GEO.counties.features);
+    if (!place.washington) lines.push(place.place === E.OUTSIDE_WA ? 'Outside Washington, not counted in its figures'
+      : 'Outside Washington (' + place.place + '), not counted in its figures');
     const more = E.details(read, p).filter(d => d[1]).map(([column, value]) => column === read.columns.inventory
       ? value + ' ' + E.inventoryWordOf(read.type, p) : column === 'Flock size' ? 'flock size ' + value : value);
     return lines.concat(more.length ? [more.join(' · ')] : []).join('\n');
@@ -1216,7 +1432,7 @@
     const zones = ringZones.concat(polygons);
     // A ring's hover lines, under its positive's name: the ring under the pointer and the larger rings around the
     // same positive (a point in the Infection zone is also in the Control zone), each with its days since the last
-    // positive. A zone's (2.6): its name as the heading, its days since, then drawn or from the file and its area.
+    // positive. A zone's: its name as the heading, its days since, then drawn or from the file and its area.
     const zoneTips = (s, d) => [{ km: 0, head: s.name, text: daysText(d.days) },
       { km: 0.001, head: s.name, text: (s.source === 'drawn' ? 'Drawn' : 'From the file') + ' \u00b7 ' + E.areaText(s.areaM2) }];
     const ringTips = (f, list, past) => state.rings.slice(f.properties.ring).map((r, k) => ({ km: E.toKm(r.distance, state.unit),
@@ -1235,13 +1451,20 @@
       f.properties.zid = tips.length;
       tips.push(ringTips(f, days.past, true));
     });
-    // While a zone is drawn with the zones in the rings' place (Zones), the rings stay on the map as a guide (2.6):
+    // With positives picked, the zones of the others are faded (still drawn, and still in the hover).
+    const pk = state.pickNow, picked = new Set(state.tabSites || []);
+    if (pk) {
+      ringZones.forEach(f => { f.properties.faded = !picked.has(sites[f.properties.site]); });
+      polygons.forEach((f, i) => { f.properties.faded = !picked.has(sites[ringCount + i]); });
+      pastZones.forEach(f => { f.properties.faded = !pk.set.has(pastSites[f.properties.site].positive); });
+    }
+    // While a zone is drawn with the zones in the rings' place (Zones), the rings stay on the map as a guide:
     // drawn only, with no hover lines (none shows while drawing), never counted or exported. In Both they show already.
     const guide = zonesMode && state.ringGuide && state.rings
       ? EM.zoneFeatures(E.ringSites(targets, state.rings, state.unit), state.rings, null, state.unit) : [];
     const withZones = new Set(targets.map(p => p.index)), read = state.read, end = windowEnd();
     const shown = read ? read.positives.filter(p => E.inWindow(p, state.window) && (closedShown() || !E.isPast(p, end))) : [];
-    // A premises detected more than once (2.9): the cases at one map point (the same coordinates to 5
+    // A premises detected more than once: the cases at one map point (the same coordinates to 5
     // decimals, as the Report view counts them), active or closed, whatever the dates shown: a badge on the mark with
     // how many, and a box in its hover naming each case with its dates, the earliest first.
     const atPoint = new Map(), pointOf = p => p.lat.toFixed(5) + ',' + p.lon.toFixed(5);
@@ -1257,12 +1480,16 @@
         p.name + ': ' + (p.detected ? 'detected ' + E.dayLabel(p.detected) : 'no detection date') + ', ' +
         (E.isPast(p, end) ? 'closed' + (ended(p) ? ' ' + E.dayLabel(ended(p)) : '') : 'active')) };
     }
-    const positives = shown.map(p => ({ lat: p.lat, lon: p.lon, label: positiveLabel(p),
+    // The hover's short line: "BP-014 · active · Yakima".
+    const short = p => [p.name, E.isPast(p, end) ? 'closed' : 'active', p.county].filter(Boolean).join(' \u00b7 ');
+    const positives = shown.map(p => ({ lat: p.lat, lon: p.lon, label: positiveLabel(p), index: p.index, short: short(p),
       color: p.status ? p.status.color : NO_STATUS, past: E.isPast(p, end), withZones: withZones.has(p.index),
       shape: E.animalShapeOf(read.type, p), shapes: E.animalShapesOf(read.type, p),
-      shared: (atPoint.get(pointOf(p)) || []).length, sharedAt: shared[pointOf(p)] ? pointOf(p) : '' }))
-      .concat(state.points.map(p => ({ lat: p.lat, lon: p.lon, label: p.name, color: NO_STATUS, past: false, withZones: true })));
-    const r = state.result, insideKeys = new Set(), inside = [], outside = [];
+      outside: !E.isWashington(p, root.CVIWA_GEO.counties.features),
+      shared: (atPoint.get(pointOf(p)) || []).length, sharedAt: shared[pointOf(p)] ? pointOf(p) : '', faded: !!pk && !pk.set.has(p.index) }))
+      .concat(state.points.map(p => ({ lat: p.lat, lon: p.lon, label: p.name, color: NO_STATUS, past: false, withZones: true, faded: !!pk })));
+    // The sites inside the picked positives' zones are highlighted; the others are drawn as outside (small, faded).
+    const r = state.tabResult, insideKeys = new Set(), inside = [], outside = [];
     if (r) {
       for (const row of r.rows) {
         const key = E.layerSiteKey(row.layer, row);
@@ -1282,16 +1509,25 @@
         outside.push({ lat: p.lat, lon: p.lon, shape: l.shape, color: l.color, label: name + '\n' + l.label });
       }
     }
-    // The view (2.4): the zones, the past zones drawn and every positive shown (the past ones when shown).
-    const bounds = EM.viewBounds(zones, pastZones, positives);
+    // The view: the zones, the past zones drawn and every positive shown (the past ones when shown); with positives
+    // picked, only theirs.
+    const kept = f => !f.properties.faded;
+    const bounds = pk ? EM.viewBounds(zones.filter(kept), pastZones.filter(kept), positives.filter(p => !p.faded))
+      : EM.viewBounds(zones, pastZones, positives);
     const tipFoot = days.asOf ? 'Days since the last positive inside each zone, as of ' + E.dayLabel(days.asOf) : '';
     // The map is hidden while the Overview shows: a fit then waits until the Map is shown again. The play's steps ask
     // for no fit, so the view stays still while it plays; it fits once when the play stops (stopPlay).
     const fit = state.fitNext && state.view === 'map';
-    EM.draw(state.map, { zones: zones.concat(guide), pastZones, zoneTips: tips, tipFoot, positives, inside, outside, cvi, bounds, shared }, fit);
+    const shade = shadeFeatures(state.shades);
+    if (hidden()) EM.draw(state.map, { zones: [], pastZones: [], zoneTips: [], tipFoot: '', positives: [], inside: [], outside: [], cvi: [],
+      bounds: null, shared: {}, lines: [], shade }, fit);
+    else EM.draw(state.map, { zones: zones.concat(guide), pastZones, zoneTips: tips, tipFoot, positives, inside, outside, cvi, bounds, shared,
+      lines: mapLines(state.lines), shade }, fit);
     if (fit) state.fitNext = false;
     state.mapData = { zones: zones.length, guide: guide.length, pastZones: pastZones.length, positives: positives.length, shared: Object.keys(shared).length,
-      past: positives.filter(p => p.past).length, inside: inside.length, outside: outside.length, cvi: cvi.length };   // test hook
+      past: positives.filter(p => p.past).length, inside: inside.length, outside: outside.length, cvi: cvi.length,
+      lines: state.lines ? { county: state.lines.county.length, positive: state.lines.positive.length, unplaced: state.lines.unplaced.length } : null,
+      shaded: shade.length, hidden: hidden() };   // test hook
   }
 
   // The four value boxes of the view (rules.js boxesOf): On a day Active, Closed, Last positive and Sites inside;
@@ -1300,18 +1536,21 @@
   // under quarantine; the other lines
   // (the rows not mapped, the unreadable dates, the positives without a date, those closed on a day not known) go in
   // one line under the boxes, in the
-  // warning color (the animals are the Overview's box since 2.3). The "Last positive"
+  // warning color (the animals are the Overview's box). The "Last positive"
   // box gives the date as the page writes dates ("Oct 2, 2026"), its note the window's end ("As of Oct 5, 2026").
   function renderBoxes() {
     const v = E.valueBoxes(state.read, state.result && state.result.layers.length ? state.result : null, state.window,
-      todayIso(), state.targets);
+      todayIso(), state.targets, root.CVIWA_GEO.counties.features);
     const set = (id, value, note) => {
       const card = $(id);
       card.classList.toggle('na', value === null);
       card.querySelector('strong').textContent = value === null ? note : typeof value === 'number' ? value.toLocaleString('en-US') : value;
       card.querySelector('.card-note').textContent = value === null ? '' : note || '';
     };
-    set('box-positives', v.positives.value, v.positives.value !== null && shown() === 'zones' ? zonesWords() : v.positives.note);
+    // With zones from a file the note names them; the active positives outside Washington are named in either.
+    const nearbyWords = v.positives.nearby ? v.positives.nearby.toLocaleString('en-US') + ' nearby, outside Washington' : '';
+    set('box-positives', v.positives.value, v.positives.value !== null && shown() === 'zones'
+      ? [zonesWords(), nearbyWords].filter(Boolean).join(' · ') : v.positives.note);
     set('box-past', v.past.value, v.past.value === null ? v.past.reason : v.past.note);
     set('box-detected', v.detected.value, v.detected.value === null ? v.detected.reason : '');
     for (const id of ['box-detected', 'box-positives', 'box-past', 'box-last', 'box-inside']) {
@@ -1333,7 +1572,7 @@
         el('span', 'ts-mark hollow'), d.closed.toLocaleString('en-US') + ' closed');
     }
     $('box-past').classList.toggle('quar', !!v.past.quarantined);
-    // Some quarantines not known (2.4): the icon striped gold, half the cue of the solid gold for still under quarantine.
+    // Some quarantines not known: the icon striped gold, half the cue of the solid gold for still under quarantine.
     $('box-past').classList.toggle('unk', !!v.past.notKnown);
     // The number still under quarantine in bold and the warning color, and "n not known" in bold; the rest of the note
     // as the other boxes' notes.
@@ -1356,7 +1595,7 @@
     set('box-inside', v.inside.value, v.inside.reason);
     const strip = $('em-box-lines'), lines = v.positives.value === null ? [] : v.positives.lines;
     strip.replaceChildren();
-    // The line naming species no kind names (rules.js unlistedLine) has a "?" saying where the kinds are changed (2.8).
+    // The line naming species no kind names (rules.js unlistedLine) has a "?" saying where the kinds are changed.
     const unlistedNote = $('help-em-unlisted');
     let unlisted = false;
     lines.forEach((l, i) => {
@@ -1381,13 +1620,13 @@
   // The file's positives by the week or month they were detected in, from the first detection to today (rules.js
   // chartSpan and overTime): active in the type's first status color, closed hollow and faded as on the map, those
   // after the day (On a day) or outside the dates (Between dates) gray. The day's line or the dates' band in WSDA blue
-  // (2.5). A click on a column, or Enter on it, moves the day to the column's last day, or makes the dates that week
+  // A click on a column, or Enter on it, moves the day to the column's last day, or makes the dates that week
   // or month (rules.js pickColumn); the picked column again goes back to the view's opening dates. In the Overview's
-  // "Over time" (2.3), drawn at its panel's width while the Overview shows; the section is hidden without a readable
+  // "Over time", drawn at its panel's width while the Overview shows; the section is hidden without a readable
   // date.
   const CH = W.emergencyChart;
   const OUTSIDE = '#d9d9d9', CHART_HEIGHT = { narrow: 260, wide: 300 };
-  // The Overview's "Columns by: Status · Animal" (2.8) over "Over time" and "By county", offered with two kinds of
+  // The Overview's "Columns by: Status · Animal" over "Over time" and "By county", offered with two kinds of
   // animal or more ticked. By animal, a column or bar counts the positives of each kind, active and closed together,
   // a positive whose species names more than one kind once, under "Several kinds" (rules.js chartKinds). Each kind
   // keeps its color whatever is ticked: by its place in the type, WSDA's dark blue, evergreen, eggplant, gold,
@@ -1414,18 +1653,19 @@
     const box = $('em-chart'), tip = $('em-chart-tip');
     const none = !state.read || !state.chartSteps.steps.length || !state.window;
     $('ov-s-time').hidden = none;
-    state.chart = none ? null : E.overTime(state.read, state.window, state.chartSteps);   // test hook
+    state.chart = none ? null : E.overTime(state.read, state.window, state.chartSteps, root.CVIWA_GEO.counties.features);   // test hook
     tip.hidden = true;
     if (!state.chart) { box.replaceChildren(); return; }
     const t = state.chart, notCounted = [];
     $('em-chart-sum').textContent = t.by === 'month' ? 'by month' : 'by week';
     if (t.notMapped) notCounted.push(t.notMapped.toLocaleString('en-US') + ' not mapped');
     if (t.undated) notCounted.push(t.undated.toLocaleString('en-US') + ' without a date');
+    if (t.notWashington) notCounted.push(t.notWashington.toLocaleString('en-US') + ' outside Washington');
     $('em-chart-note').hidden = !notCounted.length;
     $('em-chart-note').textContent = notCounted.length ? 'Not counted: ' + notCounted.join(', ') : '';
     if (state.view !== 'overview') return;
     const color = state.type.statuses[0].color, day = state.viewKind === 'day', win = state.window;
-    // By status: active, closed, then outside; by animal (2.8): each kind's part, then outside.
+    // By status: active, closed, then outside; by animal: each kind's part, then outside.
     const kinds = byAnimal() ? kindSeries() : null;
     const series = (kinds ? kinds.map(s => Object.assign({ key: 'kind\r' + s.kind }, s))
       : [{ key: 'current', label: 'active', name: 'Active', fill: color },
@@ -1528,8 +1768,8 @@
     chartFrame = root.requestAnimationFrame(renderOverview);
   });
 
-  // ---- The Map | Overview | Report switch and the Overview (2.3) ---------------------------------------------------
-  // Report (2.9) shows for a type with report words (types/hpai.js report); the print styles take the page only while
+  // ---- The Map | Overview | Report switch and the Overview ---------------------------------------------------
+  // Report shows for a type with report words (types/hpai.js report); the print styles take the page only while
   // it is the view shown (body.rp-on).
   function renderView() {
     const reportOn = !!(state.readAll && state.type.report);
@@ -1557,7 +1797,7 @@
   }
   document.querySelectorAll('#em-view [data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
 
-  // ---- The Report view (2.9, E2): the update's pages from the whole file on the report's date (report-view.js) ----
+  // ---- The Report view: the update's pages from the whole file on the report's date (report-view.js) ----
   // The date is today until one is picked; a row detected after it is left out, so a past month's update reads as it did then. The update counts
   // every row of the file, whatever the "Animals" ticks and the time views, so the note says when they leave some out
   // elsewhere on the page.
@@ -1591,7 +1831,7 @@
     $('rp-note').hidden = !notes.length;
     renderFigures(date);
   }
-  // "Figures | Fill in" (2.9): Figures, page 1's figures on screen (report-figures.js), in place of the form and the
+  // "Figures | Fill in": Figures, page 1's figures on screen (report-figures.js), in place of the form and the
   // pages. The pages are still drawn, out of sight (body.rp-fig, index.html), so printing from Figures prints the
   // update, never the Figures. The switch is set before the pages are drawn, so they are measured where they show.
   function figuresFrame() {
@@ -1646,9 +1886,9 @@
   $('rp-save').addEventListener('click', () => {
     const date = state.reportDate || todayIso(), name = RV.title(state.type, date) + ' report text.json';
     savePng(name, new Blob([RF.toFile(reportText(), state.type, date, todayIso())], { type: 'application/json' }));
-    fileNote('', 'Saved as "' + name + '" in your downloads. Keep it on the R drive for next month.');
+    fileNote('', 'Saved as "' + name + '" in your downloads. Keep it on the shared drive for next month.');
   });
-  // "Save for ArcGIS" (2.9, type once, use in both): page 2's figures and the update's sentences as one row in the
+  // "Save for ArcGIS" (type once, use in both): page 2's figures and the update's sentences as one row in the
   // ArcGIS monthly table's columns (report-form.js arcgisFile), to overwrite that table with.
   $('rp-arcgis').addEventListener('click', () => {
     const date = state.reportDate || todayIso(), last = RV.last, name = 'hpai-monthly-figures.csv';
@@ -1782,7 +2022,7 @@
     const noneText = state.viewKind === 'range' ? 'No positives detected between these dates.' : 'No positives by this day.';
     if (!rows.length) countyBox.replaceChildren(el('p', 'muted', noneText));
     else {
-      // By animal (2.8), the kinds' parts, with the key always (as the time chart's).
+      // By animal, the kinds' parts, with the key always (as the time chart's).
       countyBox.innerHTML = CH.bars({ title: kinds ? 'Positives by county, by animal' : 'Positives by county', rows: bars.counties.map(valuesOf),
         key: !!kinds, series: kinds ? kinds.map(s => Object.assign({ key: s.kind }, s))
           : [{ key: 'current', label: 'active', name: 'Active', fill: color },
@@ -1832,15 +2072,39 @@
       s.className = cls; s.style.borderColor = color; s.style.backgroundColor = fill;
       return s;
     };
+    // The shaded counties' steps first (and how many outside Washington are left out); with the exact locations off,
+    // nothing else.
+    const sh = state.shades;
+    if (sh) {
+      const head = el('p', 'lg-pc-head lg-shade-head');
+      head.append(el('strong', '', sh.title));
+      lines.push(head);
+      E.SHADE_STEPS.forEach((st, i) => line(swatch('lg-shade', '#8a8a8a', E.SHADE_COLORS[i]), st.label));
+      line(swatch('lg-shade', '#8a8a8a', '#e8e8e8'), 'None');
+      if (sh.outside) lines.push(el('p', 'legend-note lg-shade-note', sh.outside + ' outside Washington: not shaded, not counted'));
+    }
+    if (hidden()) {
+      box.replaceChildren(...lines);
+      $('em-legend').hidden = !lines.length;
+      return;
+    }
     if (state.read) {
       const shown = g.current.concat(closedShown() ? g.past : []);
       for (const c of E.statusChoices(state.type, shown).filter(x => x.count)) {
         line(swatch('lg-dot', c.color || NO_STATUS, c.color || NO_STATUS), c.label);
       }
       if (closedShown() && g.past.length) line(swatch('lg-dot', NO_STATUS, '#ffffff'), 'Closed (hollow, faded)');
+      // A case outside Washington shown has a dashed ring (map.js), named once.
+      const counties = root.CVIWA_GEO.counties.features;
+      if (shown.some(p => !E.isWashington(p, counties))) {
+        const s = el('span', 'lg-outside');
+        s.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" ' +
+          'stroke="#ffffff" stroke-width="3"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-dasharray="3 2"/></svg>';
+        line(s, 'Outside Washington (dashed ring), not counted');
+      }
     }
-    // The rings' rows (Rings and Both, 3b), then the zone file's row (its zone's name, or "n zones") and the drawn
-    // zones' row, dashed (2.6; Zones and Both).
+    // The rings' rows (Rings and Both), then the zone file's row (its zone's name, or "n zones") and the drawn
+    // zones' row, dashed (Zones and Both).
     if (show !== 'zones' && state.rings && state.read) {
       state.rings.forEach(r => line(swatch('lg-ring', r.color, 'transparent'), r.label + ' (' + ringDistance(r) + ')'));
     }
@@ -1854,7 +2118,7 @@
       }
     }
     if (pastRings) line(el('span', 'lg-past-ring'), 'Closed zones (dashed)');
-    // The animals by the marks' shapes (2.4), for the kinds among the positives drawn.
+    // The animals by the marks' shapes, for the kinds among the positives drawn.
     const kinds = state.read ? E.animalKeys(state.type, g.current.concat(closedShown() ? g.past : [])) : [];
     if (kinds.length) {
       const head = el('p', 'lg-pc-head');
@@ -1862,14 +2126,14 @@
       lines.push(head);
     }
     for (const k of kinds) line(animalMark(k.shape), k.legend);
-    // The CVI premises drawn (2.6, with the tick on): hollow, an origin's and a destination's color (before the
+    // The CVI premises drawn (with the tick on): hollow, an origin's and a destination's color (before the
     // layers, as in the map picture's key); none while they wait or when none is in a zone.
     const ends = (cvi || []).map(q => q.end);
     if (ends.length) {
       const head = el('p', 'lg-pc-head');
       head.append(el('strong', '', 'CVI premises'));
       lines.push(head);
-      // Species picked under "Refine by species" (2.8): a funnel before each row, as before a filtered layer.
+      // Species picked under "Refine by species": a funnel before each row, as before a filtered layer.
       const cviMark = color => {
         const mark = document.createDocumentFragment();
         mark.append(swatch('lg-dot', color, '#ffffff'));
@@ -1879,7 +2143,20 @@
       if (ends.includes('origin')) line(cviMark(CVI_COLORS.origin), 'Origin in a zone');
       if (ends.includes('dest')) line(cviMark(CVI_COLORS.dest), 'Destination in a zone');
     }
-    // A filtered layer has a funnel before its name (2.8), said once under the layers.
+    // The movement lines drawn: a row for each way shown, then the width's meaning.
+    const ml = state.lines, kindsDrawn = ml ? new Set(ml.county.map(l => l.kind)) : new Set();
+    if (kindsDrawn.size) {
+      const head = el('p', 'lg-pc-head');
+      head.append(el('strong', '', 'Movement lines'));
+      lines.push(head);
+      const stroke = color => { const s = el('span', 'lg-line'); s.style.backgroundColor = color; return s; };
+      if (kindsDrawn.has('leaving')) line(stroke(EM.LINE_COLORS.leaving), 'Animals leaving a zone');
+      if (kindsDrawn.has('arriving')) line(stroke(EM.LINE_COLORS.arriving), 'Animals arriving in a zone');
+      if (kindsDrawn.has('between')) line(stroke(EM.LINE_COLORS.between), 'Between ticked points');
+      line(el('span', 'lg-line lg-line-wide'), 'Thicker: more animals');
+      if (ml.unplaced.length) line(el('span', 'lg-line lg-line-none'), plural(ml.unplaced.length, 'CVI', 'CVIs') + ' not drawn: no place for the other end');
+    }
+    // A filtered layer has a funnel before its name, said once under the layers.
     const filtered = state.selectedLayers.filter(k => state.layers[k] && isFiltered(k));
     for (const k of state.selectedLayers) {
       const l = state.layers[k];
@@ -1921,7 +2198,7 @@
 
   // ---- The results tabs ------------------------------------------------------------------------------------------
   function renderTabs() {
-    for (const t of ['inside', 'cvi']) {
+    for (const t of ['inside', 'cvi', 'bypositive']) {
       $('show-' + t).setAttribute('aria-pressed', String(state.tab === t));
       $('tab-' + t).hidden = state.tab !== t;
     }
@@ -1930,6 +2207,7 @@
     state.tab = b.dataset.tab;
     renderTabs();
     if (state.tab === 'cvi') renderCvi();
+    if (state.tab === 'bypositive') renderByPositive();
   }));
 
   const el = (tag, cls, text) => {
@@ -1977,11 +2255,11 @@
 
   // The "Zones" list: one row per positive with zones (its outer ring) or per zone-file zone, with its last positive
   // and the days since, the longest-quiet zone last (the rows of zones.csv).
-  const zoneTable = () => E.zoneRows(state.days.sites, { zonesMode: state.days.zonesMode, rings: state.rings,
+  const zoneTable = () => E.zoneRows(state.tabDays || state.days.sites, { zonesMode: state.days.zonesMode, rings: state.rings,
     unit: state.unit, asOf: state.days.asOf });
   function zonesList() {
     const d = state.days;
-    if (!d || !d.sites.length) return null;
+    if (!d || !(state.tabDays || d.sites).length) return null;
     const fold = el('details', 'em-layer em-zones-list'), sum = el('summary');
     fold.open = true;
     // Ring zones are named by their positive, the ring said once in the header ("in each positive's Infection
@@ -2034,7 +2312,7 @@
   // header and its sites nearest first; a layer with nothing inside gets its one line with the nearest site; then
   // the sites left out, folded.
   function renderInside() {
-    const box = $('tab-inside'), r = state.result;
+    const box = $('tab-inside'), r = state.tabResult;
     box.replaceChildren();
     if (!state.read) { box.append(el('p', 'muted', 'Load a positives file to see what lies inside its zones.')); return; }
     // With no kind ticked the message comes first; a drawn zone or a zone file's zone is still listed with its sites.
@@ -2056,19 +2334,21 @@
         box.append(p);
         continue;
       }
-      const rows = r.rows.filter(x => x.layer === s.key)
+      // A site inside the zones of more than one positive (or zone) is one row naming each, at its nearest distance.
+      const rows = E.mergedRows(r.rows.filter(x => x.layer === s.key), state.tabSites)
         .sort((a, b) => a.exactKm - b.exactKm || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       const d = el('details', 'em-layer'), sum = el('summary');
       d.open = true;
       d.dataset.layer = s.key;
       sum.append(countLine(s));
+      if (state.pickNow) sum.append(document.createTextNode(' of the picks'));
       // Zones: a site is inside a polygon (no distance), and the zone is the site it was matched to. Both (3b): a
       // zone's rows (rules.js inside's inZone) with no distance, under "Positive or zone".
       const zoneRow = x => x.inZone;
       d.append(sum, ...(s.mode === 'zones'
-        ? tableOf(['Site', 'Zone', 'County', 'Town'], rows.map(x => [x.name, x.zone, x.county, x.town]))
+        ? tableOf(['Site', 'Zone', 'County', 'Town'], rows.map(x => [x.name, x.positives.join('; '), x.county, x.town]))
         : tableOf(['Site', km, 'Zone', s.mode === 'both' ? 'Positive or zone' : 'Positive', 'County', 'Town'],
-          rows.map(x => [x.name, zoneRow(x) ? '' : shownKm(x), x.zone, x.siteName, x.county, x.town]))));
+          rows.map(x => [x.name, zoneRow(x) ? '' : shownKm(x), x.zone, x.positives.join('; '), x.county, x.town]))));
       box.append(d);
     }
     if (r.leftOut.length) {
@@ -2087,10 +2367,10 @@
   // ---- CVI movements ---------------------------------------------------------------------------------------------
   // The zones as Premise Lookup's sites: one per positive with zones and added point (its rings as the bands), the
   // zone set's polygons, or both (3b; a zone site matches inside its polygon only, whatever the bands); then CVI's
-  // query with the years, quarters and species groups ticked, the movement's end picked (2.8, Either at each load) and
-  // the master's rows narrowed to the species picked under "Refine by species" (2.8, rules.js cviRows). The map, the
+  // query with the years, quarters and species groups ticked, the movement's end picked (Either at each load) and
+  // the master's rows narrowed to the species picked under "Refine by species" (rules.js cviRows). The map, the
   // tab, the map picture and the Export all read this one result.
-  // 2.6: the CVI movements count only with the tick "CVI movements" on (off at every load), a master read and a
+  // the CVI movements count only with the tick "CVI movements" on (off at every load), a master read and a
   // positives file: the map, the picture and the Export then show them.
   const cviOn = () => !!(state.cviOn && state.master && state.read);
   // The CVI query's result for the map: worked out once per change; none with a filter left empty. While the play
@@ -2102,6 +2382,108 @@
     if (state.cviKey === null) { state.cviRes = cviQuery(); state.cviKey = state.version; }
     return state.cviRes;
   }
+  // ---- The movement lines ------------------------------------------------------------------------------------------
+  // With "Draw movement lines" ticked (under "CVI movements"), each CVI of the CVI tab (its filters, the dates and the
+  // picks) from its end in a zone to its other end; and, ticked or not, the movements of the premises ticked "This is
+  // the premises" in the By-positive tab (for the positives the picker lists), a CVI between two ticked points apart.
+  // Each CVI once (rules.js joinMoves). Joined by county pair at the state's view, by positive zoomed in (map.js).
+  // Null when there is nothing to draw. Names and addresses never reach a line.
+  function movementLinesNow() {
+    if (!state.master || !state.read) return null;
+    const res = state.linesOn ? cviResult() : null;
+    const zone = res && res.status === 'ok' ? E.zoneMoves(res, res.owners) : [];
+    const pk = state.pickNow, c = state.cvi;
+    const ticks = new Map([...state.bp.ticks].filter(([key]) => !pk || !/^p\d+$/.test(key) || pk.set.has(+key.slice(1))));
+    const ticked = ticks.size && !cviFiltersEmpty() ? E.tickedMoves(E.cviRows(state.master, c.rawSpecies), ticks,
+      { year: c.years, quarter: c.quarters, species: c.species }) : [];
+    const moves = E.joinMoves(zone, ticked);
+    if (!moves.length) return null;
+    if (!state.anchors) state.anchors = E.placeAnchors(state.master, root.CVIWA_GEO.labels);
+    const owners = new Map();
+    for (const p of state.read.positives) owners.set('p' + p.index, { name: p.name, point: [p.lon, p.lat], county: p.county || '' });
+    state.points.forEach(p => owners.set('a:' + p.name, { name: p.name, point: [p.lon, p.lat], county: '' }));
+    allZones().forEach(z => owners.set('z:' + z.name, { name: z.name, point: z.point, county: '' }));
+    return E.movementLines(moves, state.anchors, owners);
+  }
+  // The lines as the map draws them, each with its hover: its two places in the way the animals went, its CVIs and
+  // animals, then the CVIs with the most animals first (the first five, then how many more).
+  const LINE_CVIS_SHOWN = 5;
+  function lineTip(l) {
+    const n = x => Math.round(x).toLocaleString('en-US');
+    const head = l.kind === 'between' ? 'Between the ticked points (likely the same premises)'
+      : l.within ? 'Within ' + l.nearName : l.kind === 'arriving' ? l.farName + ' \u2192 ' + l.nearName : l.nearName + ' \u2192 ' + l.farName;
+    const way = l.kind === 'leaving' ? 'Animals leaving the zones' : l.kind === 'arriving' ? 'Animals arriving in the zones'
+      : l.nearName + ', counted neither as leaving nor as arriving';
+    const rows = l.moves.slice().sort((a, b) => b.animals - a.animals || a.cvi.localeCompare(b.cvi, 'en', { numeric: true }));
+    const lines = [way + ': ' + plural(l.cvis.length, 'CVI', 'CVIs') + ', ' + n(l.animals) + ' animals']
+      .concat(rows.slice(0, LINE_CVIS_SHOWN).map(m => [m.cvi, [cviYear(m.row), m.row['Reporting.Quarter']].filter(Boolean).join(' '),
+        m.row['Species.Group'], n(m.animals)].filter(v => v !== null && v !== undefined && v !== '').join(' \u00b7 ')));
+    if (rows.length > LINE_CVIS_SHOWN) lines.push('and ' + (rows.length - LINE_CVIS_SHOWN) + ' more');
+    return { head, lines };
+  }
+  function mapLines(ml) {
+    if (!ml) return [];
+    return ['county', 'positive'].flatMap(level => ml[level].map(l => ({ level, kind: l.kind, from: l.from, to: l.to, within: l.within,
+      animals: l.animals, outside: l.outside, farName: l.farName, cvis: l.cvis.length, tip: lineTip(l) })));
+  }
+  // A "This is the premises" tick changed: the lines and the legend again, without working the rest out again.
+  function refreshLines() {
+    state.lines = movementLinesNow();
+    if (legendArgs) renderLegend(...legendArgs);
+    const last = state.map && state.map.last;
+    if (last && !hidden()) EM.draw(state.map, Object.assign({}, last.d, { lines: mapLines(state.lines) }), false);
+    if (state.mapData) state.mapData.lines = state.lines ? { county: state.lines.county.length, positive: state.lines.positive.length,
+      unplaced: state.lines.unplaced.length } : null;
+  }
+
+  // ---- Shaded counties ----
+  // Each Washington county shaded by its active premises (the positives the view counts, as the Overview's county
+  // table counts them), the closed ones added while shown; the counties with none plain; "Outside Washington" never
+  // shaded, only said in the legend. Every positive the view counts, picked or not (as the value boxes count them).
+  const hidden = () => state.shade && !state.locations;
+  function shadesNow() {
+    if (!state.shade || !state.read) return null;
+    const withClosed = closedShown();
+    const rows = E.countyRows(state.read, state.window, root.CVIWA_GEO.counties.features);
+    const out = rows.find(r => r.county === E.OUTSIDE_WA);
+    const shades = E.countyShades(rows, withClosed).map(r => Object.assign(r, {
+      line: withClosed ? r.n + ' premises: ' + r.active + ' active, ' + r.closed + ' closed' : r.n + ' active premises' }));
+    return { rows: shades, withClosed, outside: out ? out.current + (withClosed ? out.past : 0) : 0,
+      title: withClosed ? 'Premises per county (active and closed)' : 'Active premises per county' };
+  }
+  // The shaded counties as map features, each with its hover: "Yakima County", "4 active premises".
+  function shadeFeatures(sh) {
+    if (!sh) return [];
+    const by = new Map(sh.rows.map(r => [r.county, r]));
+    return root.CVIWA_GEO.counties.features.filter(f => by.has(f.properties.name)).map(f => {
+      const r = by.get(f.properties.name);
+      return { type: 'Feature', geometry: f.geometry, properties: { county: r.county, color: r.color, head: r.county + ' County', line: r.line } };
+    });
+  }
+  // A shaded county's popup: its count, then "Show only this county" and "Add to picked" (or "Remove from picked") for
+  // the positives the picker lists there, picked by their county as written (else one by one).
+  function countyCard(info) {
+    const name = info.county, out = [itemNode(info.detail.items[0])];
+    const pl = state.pickList, counties = root.CVIWA_GEO.counties.features;
+    const here = pl ? pl.list.filter(p => E.countyOf(p, counties) === name) : [];
+    if (!here.length) return out;
+    const written = [...new Set(here.map(p => String(p.county || '').trim()))];
+    const byName = written.length === 1 && written[0] !== '';
+    const picks = state.picks;
+    const mine = byName ? picks.counties.includes(written[0]) : here.every(p => picks.positives.includes(p.index));
+    const only = byName ? { positives: [], counties: [written[0]], zones: [] } : { positives: here.map(p => p.index), counties: [], zones: [] };
+    const toggled = byName
+      ? Object.assign({}, picks, { counties: mine ? picks.counties.filter(c => c !== written[0]) : picks.counties.concat(written[0]) })
+      : Object.assign({}, picks, { positives: mine ? picks.positives.filter(i => !here.some(p => p.index === i))
+        : picks.positives.concat(here.map(p => p.index).filter(i => !picks.positives.includes(i))) });
+    const row = el('div', 'pop-buttons');
+    row.append(popButton('Show only this county', () => { setPicks(only); closePopup(); }),
+      popButton(mine ? 'Remove from picked' : 'Add to picked', () => { setPicks(toggled); closePopup(); }));
+    out.push(row);
+    return out;
+  }
+  const closePopup = () => { if (state.map && state.map.closePopup) state.map.closePopup(); };
+
   // The CVI premises the map draws (with the tick on): each matched movement's origin or destination inside a zone,
   // a spot that is both drawn as two rings, the destination's around the origin's. The hover says its place and its
   // CVIs' numbers as the CVI movements table writes them, so its rows can be found there (the first three, then how
@@ -2117,15 +2499,23 @@
       .concat(ends.dests.map(s => ({ lat: s.lat, lon: s.lon, color: CVI_COLORS.dest, r: origins.has(s.lat + ',' + s.lon) ? 14 : 10,
         end: 'dest', label: label('Destination', s) })));
   }
-  function cviQuery() {
-    const show = shown(), zonesMode = show === 'zones', c = state.cvi;
-    const polygons = show === 'rings' ? [] : allZones().map(z => ({ name: z.name, lat: z.point[1], long: z.point[0], zone: z.geometry }));
-    const sites = (zonesMode ? [] : zonePositives().map(p => ({ name: p.name, lat: p.lat, long: p.lon }))).concat(polygons);
+  // With positives picked, only their zones (and the zones picked); every zone with all set.
+  function cviQuery(all) {
+    const show = shown(), zonesMode = show === 'zones', c = state.cvi, pk = all ? null : state.pickNow;
+    // Each site's owner (rules.js byPositiveFolds): 'p<index>' a positive, 'a:<name>' an added point, 'z:<name>' a zone.
+    const polygons = (show === 'rings' ? [] : allZones()).filter(z => !pk || pk.zones.includes(z.name))
+      .map(z => ({ name: z.name, lat: z.point[1], long: z.point[0], zone: z.geometry, owner: 'z:' + z.name }));
+    const sites = (zonesMode ? [] : zonePositives().filter(p => !pk || pk.set.has(p.index))
+      .map(p => ({ name: p.name, lat: p.lat, long: p.lon, owner: p.added ? 'a:' + p.name : 'p' + p.index }))).concat(polygons);
     const distances = (state.rings || []).map(r => E.toKm(r.distance, state.unit));
     const opts = { endpoint: E.cviEndOf(c.end).key, filters: { year: c.years, quarter: c.quarters, species: c.species } };
     if (zonesMode) opts.defaultKm = 0;
     else Object.assign(opts, { defaultKm: Math.max(...distances), bands: distances });
-    return Lk.query(E.cviRows(state.master, c.rawSpecies), sites, opts);
+    const res = Lk.query(E.cviRows(state.master, c.rawSpecies), sites, opts);
+    // The query numbers the sites with a usable point, in order: their owners, in the same order.
+    const PX = root.WSDA.proximity;
+    res.owners = sites.filter(s => PX.usable(PX.number(s.lat), PX.number(s.long))).map(s => s.owner);
+    return res;
   }
   // Species are picked under "Refine by species" (and the master has a Species column): the legend puts a funnel
   // before the CVI premises, as before a filtered layer; the map picture's key does not.
@@ -2150,7 +2540,7 @@
       box.append(label);
     });
   }
-  // "Refine by species" in the CVI movements tab (2.8, as CVI's; closed at each load): the raw species within the
+  // "Refine by species" in the CVI movements tab (as CVI's; closed at each load): the raw species within the
   // groups ticked (rules.js cviSpeciesIn), none ticked meaning every species of those groups. Past 30 species a search
   // box narrows the list (the picks kept). Hidden for a master without a Species column.
   function renderCviRefine() {
@@ -2177,7 +2567,7 @@
     if (find && list.children.length === 1) list.append(el('p', 'help-note', 'No species matches "' + search.value.trim() + '".'));
   }
   $('cvi-refine-search').addEventListener('input', renderCviRefine);
-  // "Movement's end in a zone" (2.8, as Premise Lookup's "Match endpoint"): Either, Origin or Destination.
+  // "Movement's end in a zone" (as Premise Lookup's "Match endpoint"): Either, Origin or Destination.
   document.querySelectorAll('input[name="cvi-end"]').forEach(r => r.addEventListener('change', () => {
     if (!r.checked) return;
     state.cvi.end = r.value;
@@ -2230,6 +2620,12 @@
       .concat(end.key === 'origin' ? [] : [plural(sm.dests, 'destination', 'destinations')]);
     line.append(el('strong', null, plural(sm.cvis, 'CVI', 'CVIs')), document.createTextNode(', ' + n(sm.animals) +
       ' animals, ' + end.words + ': ' + counted.join(' and ') + ' inside.'));
+    // With positives picked: how many for every positive, worked out once per change.
+    if (state.pickNow) {
+      if (!state.cviAll) state.cviAll = cviQuery(true);
+      const all = state.cviAll && state.cviAll.summary ? state.cviAll.summary.cvis : 0;
+      line.append(document.createTextNode(' For the picks: ' + n(sm.cvis) + ' of ' + plural(all, 'CVI', 'CVIs') + ' for all positives.'));
+    }
     out.append(line);
     const where = (r, side) => [r[side + '.County'], r[side + '.State']].filter(v => v !== null && v !== undefined && v !== '').join(', ');
     // CVI's query gives the nearest distance in km, rounded to 0.01; in miles it is turned from that value.
@@ -2241,13 +2637,395 @@
       where(r, 'Origin'), where(r, 'Dest'), r.matchedSites, nearest(r)])));
   }
 
+  // ---- The map's click popup -------------------------------------------------------------------------------------
+  // A click on the map (map.js) opens a popup that stays. On positives: "1 of 2 here" with arrows when several share
+  // the spot; for the one shown, its name, status and "picked"; its own premises name and address (screen only); its
+  // detection and details; "Its zones" (its rings or the zones holding the spot, and the positives whose zones
+  // overlap them); "Near it" (the CVI premises within the match distance, screen only); for a positive the picker
+  // lists, "Show only this one", "Add to picked" (or "Remove from picked") and "Open in "By positive""; the cases
+  // sharing its point; the population there. Elsewhere: the point's or the zones' lines, a CVI premises with the
+  // names and address the CVI file gives at its point (screen only), then the zones under it and the population.
+  // A click never filters by itself; Ctrl-click (Cmd-click on a Mac) on a positive adds it to the picks or takes it
+  // out, with no popup.
+  const NAMES_SHOWN = 2;
+  // A CVI premises' names and organizations, the first two, and how many more.
+  function premisesNames(k) {
+    const lower = k.names.map(n => n.toLowerCase());
+    const all = k.names.concat(k.orgs.filter(o => lower.indexOf(o.toLowerCase()) < 0));
+    return { text: all.length ? all.slice(0, NAMES_SHOWN).join('; ') : 'No name in the CVI file', more: Math.max(0, all.length - NAMES_SHOWN) };
+  }
+  const namesNode = (k, before) => {
+    const n = premisesNames(k), d = el('div', 'pop-screen', (before || '') + n.text);
+    if (n.more) d.append(el('em', null, ' and ' + n.more + ' more ' + (n.more === 1 ? 'name' : 'names')));
+    return d;
+  };
+  // Ctrl-click and "Add to picked": a positive the picker lists in or out of the picks (one picked with its county
+  // stays); false when nothing changed.
+  function togglePick(i) {
+    const pl = state.pickList, p0 = state.picks;
+    if (!pl || !pl.list.some(p => p.index === i)) return false;
+    if (p0.positives.includes(i)) setPicks(Object.assign({}, p0, { positives: p0.positives.filter(k => k !== i) }));
+    else if (state.pickNow && state.pickNow.set.has(i)) return false;
+    else setPicks(Object.assign({}, p0, { positives: p0.positives.concat(i) }));
+    return true;
+  }
+  // "Open in "By positive"": the tab, its fold open and in view.
+  function openFold(i) {
+    state.tab = 'bypositive';
+    $('em-bp-search').value = '';
+    if (!state.bp.open) state.bp.open = new Set();
+    state.bp.open.add('p' + i);
+    renderTabs();
+    renderByPositive();
+    const d = document.querySelector('#em-bp-folds details[data-key="p' + i + '"]');
+    if (d) { d.scrollIntoView({ block: 'start' }); d.querySelector('summary').focus(); }
+  }
+  const popButton = (text, act, cls) => {
+    const b = el('button', 'btn' + (cls ? ' ' + cls : ''), text);
+    b.type = 'button';
+    b.addEventListener('click', act);
+    return b;
+  };
+  const itemNode = it => {
+    const d = el('div', 'tip-item');
+    if (it.head) d.append(el('strong', null, it.head));
+    it.lines.forEach(l => d.append(el('div', null, l)));
+    return d;
+  };
+  // The cases sharing the point, the zones under it (for a point) and the population there.
+  function popupTail(info, withZones) {
+    const out = [];
+    (info.detail.shared || []).forEach(s => { const b = el('div', 'tip-shared', s.head); s.lines.forEach(l => b.append(el('div', null, l))); out.push(b); });
+    if (withZones && info.zones && info.detail.points) {
+      out.push(el('hr'), ...info.zones.items.map(itemNode));
+      if (info.zones.foot) out.push(el('div', 'tip-foot', info.zones.foot));
+    }
+    if (info.context && info.context.length) out.push(el('hr'), ...info.context.map(itemNode));
+    return out;
+  }
+  function positiveCard(info, k, go, again) {
+    const list = info.positives, i = list[k], read = state.read;
+    const p = read ? read.positives.find(q => q.index === i) : null;
+    if (!p) return [el('p', 'muted', 'This positive is no longer shown.')];
+    const out = [], pl = state.pickList || { list: [], closed: new Set() }, pk = state.pickNow, end = windowEnd();
+    if (list.length > 1) {
+      const nav = el('div', 'pop-nav');
+      const prev = popButton('◀', () => go((k + list.length - 1) % list.length), 'pop-arrow');
+      const next = popButton('▶', () => go((k + 1) % list.length), 'pop-arrow');
+      prev.setAttribute('aria-label', 'The previous positive here');
+      next.setAttribute('aria-label', 'The next positive here');
+      nav.append(prev, el('span', 'pop-count', (k + 1) + ' of ' + list.length + ' here'), next);
+      out.push(nav);
+    }
+    const head = el('div', 'pop-head');
+    head.append(el('strong', null, p.name), document.createTextNode(' · ' +
+      [p.status ? p.status.label : '', E.isPast(p, end) ? 'closed' : 'active'].filter(Boolean).join(', ')));
+    if (pk && pk.set.has(i)) head.append(document.createTextNode(' '), el('span', 'pop-tag', 'picked'));
+    out.push(head);
+    const own = state.screen.get(i);
+    if (own) {
+      const b = el('div', 'pop-screen');
+      if (own.name) b.append(el('strong', null, own.name));
+      const where = [own.address, own.city].filter(Boolean).join(', ');
+      if (where) b.append(el('div', null, where));
+      out.push(b);
+    }
+    positiveLabel(p).split('\n').slice(1).forEach(l => out.push(el('div', null, l)));
+    const sec = (title, nodes) => { const d = el('div', 'pop-sec'); d.append(el('div', 'pop-h', title), ...nodes); out.push(d); };
+    // Its zones: its rings (with zones, or closed and shown), the zones of the zone set holding the spot, and the
+    // positives whose zones overlap its own.
+    const zl = [], show = shown();
+    const ringed = show !== 'zones' && state.rings && state.rings.length && (state.targets.some(q => q.index === i) || pl.closed.has(i));
+    if (ringed) zl.push(state.rings.map(r => r.label + ' (' + ringDistance(r) + ')').join(' · '));
+    const zoneNames = show === 'rings' ? [] : allZones().map(z => z.name);
+    const holding = info.zones ? info.zones.items.map(it => it.head).filter(h => zoneNames.includes(h)) : [];
+    if (holding.length) zl.push('In ' + listOf(holding));
+    const widest = ringed ? Math.max(...state.rings.map(r => E.toKm(r.distance, state.unit))) : 0;
+    const over = E.overlapping(p, pl.list, widest);
+    if (over.length) zl.push('Overlapping the zones of ' + (over.length > 4 ? over.slice(0, 3).join(', ') + ' and ' + (over.length - 3) + ' more' : listOf(over)));
+    if (zl.length) sec('Its zones', zl.map(t => el('div', null, t)));
+    // Near it: the CVI premises within the match distance, the nearest named.
+    if (state.master) {
+      const m = E.possiblySame(p, state.known, state.matchKm, own ? own.address : null);
+      if (m.length) {
+        sec('Near it', [namesNode(m[0].premises, m.length === 1 ? 'A CVI premises ' + nearText(m[0].km) + ' away: '
+          : m.length + ' CVI premises within ' + nearText(state.matchKm) + '; the nearest ' + nearText(m[0].km) + ' away: ')]);
+      }
+    }
+    // The picker's buttons, for a positive it lists.
+    if (pl.list.some(q => q.index === i)) {
+      const row = el('div', 'pop-buttons');
+      const mine = state.picks.positives.includes(i), viaCounty = !mine && !!pk && pk.set.has(i);
+      const add = popButton(mine ? 'Remove from picked' : viaCounty ? 'Picked with ' + p.county + ' County' : 'Add to picked',
+        () => { togglePick(i); again(); });
+      add.disabled = viaCounty;
+      row.append(popButton('Show only this one', () => { setPicks({ positives: [i], counties: [], zones: [] }); again(); }), add);
+      out.push(row);
+      if (!pk || pk.set.has(i)) out.push(popButton('Open in “By positive”', () => openFold(i), 'pop-open'));
+    }
+    return out.concat(popupTail(info, false));
+  }
+  // Elsewhere: the lines found, a CVI premises with its names and address, then the zones under a point.
+  function otherCard(info) {
+    const byKey = state.known ? new Map(state.known.list.map(k => [k.key, k])) : new Map(), out = [];
+    info.detail.items.forEach((it, n) => {
+      const d = itemNode(it), pt = info.cvi[n], k = pt ? byKey.get(pt.lat + ',' + pt.lon) : null;
+      if (k) {
+        const s = namesNode(k);
+        if (k.addresses.length) s.append(el('div', null, k.addresses[0]));
+        d.insertBefore(s, d.children[1] || null);
+      }
+      if (n && info.detail.points) out.push(el('hr'));
+      out.push(d);
+    });
+    if (info.detail.foot) out.push(el('div', 'tip-foot', info.detail.foot));
+    return out.concat(popupTail(info, true));
+  }
+  function popupNode(info) {
+    const node = el('div', 'em-pop-body');
+    if (info.county) node.append(...countyCard(info));
+    else if (info.positives.length) {
+      let k = 0;
+      const render = () => node.replaceChildren(...positiveCard(info, k, n => { k = n; render(); }, render));
+      render();
+    } else node.append(...otherCard(info));
+    return node;
+  }
+
+  // ---- By positive ---------------------------------------------------------------------------------------------
+  // One fold per positive the picker lists (the picks, else every positive with zones and the closed ones while
+  // shown), newest first, then one per zone of the zone set while zones show; the first open at each load. Each
+  // fold: the positive's own premises name and address (screen only) beside the CVI premises that may be it (by
+  // distance only, More options' "CVI premises near a positive"); once a person ticks "This is the premises", the
+  // CVIs that left it and arrived there (the CVI tab's filters); the facilities in its zones (the "Inside the zones"
+  // rows); the CVIs touching its zones (the CVI tab's rows). A fold's body is built when it opens. Nothing here is
+  // written to a file.
+  const FT_PER_KM = 3280.839895;
+  const nearText = km => (state.unit === 'km' ? Math.round(km * 1000).toLocaleString('en-US') + ' m'
+    : Math.round(km * FT_PER_KM).toLocaleString('en-US') + ' ft');
+  const cviPlace = (r, side) => [r[side + '.County'], r[side + '.State']].filter(v => v !== null && v !== undefined && v !== '').join(', ');
+  const cviYear = r => (r['Reporting.Year'] === null || r['Reporting.Year'] === undefined ? '' : String(r['Reporting.Year']));
+  const cviFiltersEmpty = () => !state.cvi.years.length || !state.cvi.quarters.length || !state.cvi.species.length;
+  // The CVI tab's result for the folds, worked out as that tab works it out; or why there is none.
+  function cviForTab() {
+    if (!state.datasets.master) return { why: 'Load a CVI master (CVI_Consolidated_Master.csv) under "Load your data" to list them.' };
+    if (!state.master) return { why: 'The CVI master could not be read: ' + state.masterReason };
+    if (!state.cviOn) return { why: 'Tick "CVI movements" under "Layers to check" to list them.' };
+    if (state.playing) return { why: 'They are worked out when the play stops.' };
+    if (cviFiltersEmpty()) return { why: 'Tick at least one year, quarter and species group in the CVI movements tab.' };
+    if (state.cviKey === null) { state.cviRes = cviQuery(); state.cviKey = state.version; }
+    if (state.cviRes.status === 'missing_coord_cols') {
+      return { why: 'CVI movements need the columns ' + listOf(['Origin.Lat', 'Origin.Long', 'Dest.Lat', 'Dest.Long']) + ' in the CVI master.' };
+    }
+    return { res: state.cviRes };
+  }
+  let bpFolds = [];
+  function renderByPositive() {
+    const line = $('em-bp-line'), out = $('em-bp-folds');
+    line.replaceChildren();
+    out.replaceChildren();
+    bpFolds = [];
+    $('em-bp-search').hidden = true;
+    if (!state.read) { line.append(el('p', 'muted', 'Load a positives file to see each positive.')); return; }
+    if (noAnimals()) { line.append(el('p', 'muted', 'Tick at least one kind of animal.')); return; }
+    const pl = state.pickList || { list: [], zoneNames: [], closed: new Set() }, pk = state.pickNow;
+    const positives = pk ? pl.list.filter(p => pk.set.has(p.index)) : pl.list;
+    const zones = pk ? pk.zones : pl.zoneNames;
+    if (!positives.length && !zones.length) {
+      line.append(el('p', 'muted', 'No positive with zones in these dates.'));
+      return;
+    }
+    const r = state.tabResult, got = cviForTab();
+    bpFolds = E.byPositiveFolds({ positives, zones, sites: state.tabSites, rows: r ? r.rows : [],
+      layers: r ? r.layers.map(l => l.key) : [], cvi: got.res || null, cviOwners: got.res ? got.res.owners : [] });
+    const counts = [positives.length ? plural(positives.length, 'positive', 'positives') : '',
+      zones.length ? plural(zones.length, 'zone', 'zones') : ''].filter(Boolean).join(' and ');
+    const p = el('p', 'result-line');
+    p.append(el('strong', null, counts), document.createTextNode((pk ? ' picked' : '') + (positives.length > 1 ? ', newest first.' : '.')
+      + ' Premises names and addresses show here only, never in a file.'));
+    line.append(p);
+    $('em-bp-search').hidden = bpFolds.length < 2;
+    if (state.bp.open === null) state.bp.open = new Set(bpFolds.length ? [bpFolds[0].key] : []);
+    renderFolds();
+  }
+  // The folds the search finds (a Case ID, county or premises name, any case).
+  function renderFolds() {
+    const out = $('em-bp-folds'), q = $('em-bp-search').value.trim().toLowerCase();
+    state.bp.search = q;
+    const found = bpFolds.filter(f => {
+      if (!q) return true;
+      const p = f.positive, own = p ? state.screen.get(p.index) : null;
+      return [f.name, p && p.county, own && own.name].some(v => v && String(v).toLowerCase().indexOf(q) >= 0);
+    });
+    out.replaceChildren();
+    if (!found.length) { out.append(el('p', 'muted', 'Nothing matches “' + $('em-bp-search').value.trim() + '”.')); return; }
+    const pl = state.pickList, widest = shown() === 'zones' || !state.rings || !state.rings.length ? 0
+      : Math.max(...state.rings.map(x => E.toKm(x.distance, state.unit)));
+    for (const f of found) {
+      const d = el('details', 'bp-fold'), sum = el('summary'), body = el('div', 'bp-body');
+      d.dataset.key = f.key;
+      if (f.positive) {
+        const head = E.foldHeader(f.positive), name = String(f.name);
+        sum.append(el('strong', null, name), document.createTextNode(head.slice(head.indexOf(name) === 0 ? name.length : 0)));
+        if (pl.closed.has(f.positive.index)) sum.append(document.createTextNode(' · closed'));
+        const over = E.overlapping(f.positive, pl.list, widest);
+        if (over.length) sum.append(document.createTextNode(' '), el('span', 'bp-also', '(zones overlap ' + over.join(', ') + ')'));
+      } else {
+        sum.append(el('strong', null, f.name), document.createTextNode(' · zone'));
+      }
+      d.append(sum, body);
+      d.open = state.bp.open.has(f.key);
+      if (d.open) foldBody(f, body);
+      d.addEventListener('toggle', () => {
+        if (d.open) {
+          state.bp.open.add(f.key);
+          if (!body.childNodes.length) foldBody(f, body);
+        } else state.bp.open.delete(f.key);
+      });
+      out.append(d);
+    }
+  }
+  $('em-bp-search').addEventListener('input', renderFolds);
+  function foldBody(f, body) {
+    body.replaceChildren();
+    const r = state.tabResult, closed = !!f.positive && state.pickList.closed.has(f.positive.index);
+    const its = f.zone ? 'in this zone' : 'in its zones';
+    if (f.positive) premisesPart(f, body);
+    // The facilities: the "Inside the zones" rows of its own zone sites.
+    const h = el('h4', 'bp-h', 'Facilities ' + its);
+    body.append(h);
+    if (closed) {
+      body.append(el('p', 'muted', 'A closed positive’s zones are drawn only: nothing is listed inside them.'));
+      return;
+    }
+    if (!r || !r.layers.length) body.append(el('p', 'muted', 'Tick a layer under "Layers to check" to list them.'));
+    else if (!f.facilities.length) body.append(el('p', 'muted', 'No site of the ticked layers.'));
+    else {
+      h.textContent += ': ' + f.facilities.length.toLocaleString('en-US');
+      const label = new Map(r.layers.map(l => [l.key, l.label]));
+      const km = 'Distance (' + E.UNITS[state.unit].label + ')';
+      body.append(...(f.zone
+        ? tableOf(['Site', 'Layer', 'Also in', 'County', 'Town'],
+          f.facilities.map(x => [x.name, label.get(x.layer), x.also.join('; '), x.county, x.town]))
+        : tableOf(['Site', 'Layer', km, 'Zone', 'Also in', 'County', 'Town'],
+          f.facilities.map(x => [x.name, label.get(x.layer), E.round2(E.fromKm(x.exactKm, state.unit)), x.zone,
+            x.also.join('; '), x.county, x.town]))));
+    }
+    // The CVIs touching its zones: the CVI tab's rows for its zone sites.
+    const hc = el('h4', 'bp-h', 'CVIs touching ' + (f.zone ? 'this zone' : 'its zones'));
+    body.append(hc);
+    const got = cviForTab();
+    if (got.why) { body.append(el('p', 'muted', got.why)); return; }
+    hc.textContent += ': ' + f.cviCount.toLocaleString('en-US');
+    if (!f.cviCount) return;
+    body.append(el('p', 'muted', 'The CVI movements tab’s rows for ' + f.name + ', with its filters.'));
+    body.append(...tableOf(['CVI', 'Year', 'Quarter', 'Species group', 'Animals', 'From', 'To', 'Also in'],
+      f.cvis.map(x => [x.CVI, cviYear(x), x['Reporting.Quarter'], x['Species.Group'], x['Total.Animals'],
+        cviPlace(x, 'Origin'), cviPlace(x, 'Dest'), x.also.join('; ')])));
+  }
+  // The positive's own premises beside the CVI premises within the match distance; the ticked ones' movements.
+  function premisesPart(f, body) {
+    const p = f.positive, own = state.screen.get(p.index) || null;
+    const box = el('div', 'bp-own');
+    box.append(el('div', 'bp-from', 'This positive, from the positives file:'));
+    if (own && own.name) box.append(el('strong', null, own.name));
+    const where = own ? [own.address, own.city].filter(Boolean).join(', ') : '';
+    if (where) box.append(el('div', null, where));
+    if (!own) box.append(el('div', 'muted', 'No premises name or address in the file.'));
+    body.append(box);
+    body.append(el('h4', 'bp-h', 'Possibly the same premises (CVI premises within ' + nearText(state.matchKm) + ')'));
+    if (!state.master) {
+      body.append(el('p', 'muted', !state.datasets.master
+        ? 'Load a CVI master (CVI_Consolidated_Master.csv) under "Load your data" to see the CVI premises near it.'
+        : 'The CVI master could not be read: ' + state.masterReason));
+      return;
+    }
+    const matches = E.possiblySame(p, state.known, state.matchKm, own ? own.address : null);
+    if (!matches.length) { body.append(el('p', 'muted', 'None within ' + nearText(state.matchKm) + '.')); return; }
+    const ticked = state.bp.ticks.get(f.key) || new Set();
+    const wrap = el('div', 'table-wrap'), t = el('table', 'bp-match'), head = el('tr');
+    for (const c of ['CVI premises (names as the CVI file writes them)', 'Address in the CVI file', 'Distance', 'CVIs', '']) head.append(el('th', null, c));
+    t.append(head);
+    for (const m of matches) {
+      const k = m.premises, tr = el('tr');
+      const lower = k.names.map(n => n.toLowerCase());
+      const names = k.names.concat(k.orgs.filter(o => lower.indexOf(o.toLowerCase()) < 0));
+      tr.append(names.length ? el('td', null, names.join('; ')) : el('td', 'muted', 'No name in the CVI file'));
+      const addr = el('td', k.addresses.length ? null : 'muted', k.addresses.length ? k.addresses.join('; ') : 'No address in the CVI file');
+      if (m.addressMatches) addr.append(el('span', 'bp-tag', 'Address matches'));
+      tr.append(addr, el('td', 'nowrap', nearText(m.km)), el('td', 'nowrap', k.out.toLocaleString('en-US') + ' out · ' + k.in.toLocaleString('en-US') + ' in'));
+      const cell = el('td'), label = el('label'), box2 = el('input');
+      box2.type = 'checkbox';
+      box2.checked = ticked.has(k.key);
+      box2.dataset.premises = k.key;
+      box2.addEventListener('change', () => {
+        const next = new Set(state.bp.ticks.get(f.key) || []);
+        if (box2.checked) next.add(k.key); else next.delete(k.key);
+        if (next.size) state.bp.ticks.set(f.key, next); else state.bp.ticks.delete(f.key);
+        foldBody(f, body);
+        refreshLines();
+        const again = body.querySelector('input[data-premises="' + CSS.escape(k.key) + '"]');
+        if (again) again.focus();
+      });
+      label.append(box2, document.createTextNode(' This is the premises'));
+      cell.append(label);
+      tr.append(cell);
+      t.append(tr);
+    }
+    wrap.append(t);
+    body.append(wrap, el('p', 'muted', 'Tick “This is the premises” to see the movements from and to it (forgotten when files are loaded again).'));
+    const keys = matches.filter(m => ticked.has(m.premises.key)).map(m => m.premises.key);
+    if (keys.length) movementsPart(keys, body);
+  }
+  // The CVIs that left the ticked points and arrived there, each once, with the CVI tab's filters.
+  function movementsPart(keys, body) {
+    body.append(el('h4', 'bp-h', keys.length === 1 ? 'Movements from and to it'
+      : 'Movements from and to them (' + keys.length + ' ticked; each CVI counted once)'));
+    if (cviFiltersEmpty()) { body.append(el('p', 'muted', 'Tick at least one year, quarter and species group in the CVI movements tab.')); return; }
+    const c = state.cvi;
+    const mv = E.premisesMovements(E.cviRows(state.master, c.rawSpecies), keys, { year: c.years, quarter: c.quarters, species: c.species });
+    body.append(el('p', 'muted', 'With the CVI movements tab’s filters.'));
+    if (mv.between.length) {
+      const n = mv.between.length, ids = mv.between.slice(0, 5).map(x => x.CVI).join(', ') + (n > 5 ? ' and ' + (n - 5) + ' more' : '');
+      const b = el('div', 'bp-between');
+      b.append(el('strong', null, 'Between the ticked points: ' + plural(n, 'CVI', 'CVIs')), document.createTextNode(' (' + ids + '): both its ends are '
+        + 'these premises, so ' + (n === 1 ? 'it is' : 'they are') + ' counted once and left out of the two lists below.'));
+      body.append(b);
+    }
+    const list = (title, rows, side, words) => {
+      const h = el('p', 'bp-sub');
+      h.append(el('strong', null, title), document.createTextNode(' (' + words + '): ' + plural(rows.length, 'CVI', 'CVIs')));
+      body.append(h);
+      if (rows.length) {
+        body.append(...tableOf(['CVI', 'Year', 'Quarter', 'Species group', 'Animals', side === 'Dest' ? 'To' : 'From'],
+          rows.map(x => [x.CVI, cviYear(x), x['Reporting.Quarter'], x['Species.Group'], x['Total.Animals'], cviPlace(x, side)])));
+      }
+    };
+    list('Left it', mv.left, 'Dest', 'trace forward');
+    list('Arrived', mv.arrived, 'Origin', 'trace back');
+  }
+  // More options' "CVI premises near a positive": shown with a CVI master; in meters (km) or feet (miles).
+  function renderMatchField() {
+    const input = $('em-match');
+    $('em-match-field').hidden = !state.master;
+    $('em-match-unit').textContent = state.unit === 'km' ? 'm' : 'ft';
+    if (document.activeElement !== input) input.value = String(Math.round(state.matchKm * (state.unit === 'km' ? 1000 : FT_PER_KM)));
+  }
+  $('em-match').addEventListener('change', () => {
+    const v = Number($('em-match').value);
+    if (Number.isFinite(v) && v > 0) state.matchKm = state.unit === 'km' ? v / 1000 : v / FT_PER_KM;
+    renderMatchField();
+    if (state.tab === 'bypositive') renderByPositive();
+  });
+
   // ---- Export ----------------------------------------------------------------------------------------------------
-  // One ZIP: positives.csv, counties.csv (the Overview's counties table, 2.3), inside_the_zones.csv, layers.csv,
+  // One ZIP: positives.csv, counties.csv (the Overview's counties table), inside_the_zones.csv, layers.csv,
   // left_out.csv, zones.csv (the "Zones" list),
   // zones.geojson (every zone drawn, rules.js zonesGeoJson), cvi_movements.csv (with a master; CVI's matched rows
-  // without any column whose name holds address, location, street or premise) and export_params.json; text columns
+  // without any column whose name holds address, location, street or premise, and without the premises' names and
+  // organizations, rules.js cviExportHeader) and export_params.json; text columns
   // with CVI's formula guard. The folder and the ZIP are named YYYY-MM-DD_Emergency, or YYYY-MM-DD_<name> with an
-  // "Optional Filename" (2.4, CVI's rule).
+  // "Optional Filename" (CVI's rule).
   function csvOf(table) {
     const types = {};
     table.columns.forEach((c, j) => {
@@ -2262,8 +3040,12 @@
   // and the drawn ones); or (Both, 3b) the rings and the zone set's zones.
   const isAdded = s => String(s.positive).indexOf('added-') === 0;
   function zonesGeoJson() {
-    const zp = state.zoneParts, ringSites = zp.sites.slice(0, zp.ringCount);
-    // With the rings only, the drawn zones are written too (2.6), so the file keeps them (they are not stored).
+    const pk = state.pickNow, picked = new Set(state.tabSites || []);
+    const zp0 = state.zoneParts, zp = !pk ? zp0 : Object.assign({}, zp0, { sites: zp0.sites.filter(s => picked.has(s)),
+      ringCount: zp0.sites.slice(0, zp0.ringCount).filter(s => picked.has(s)).length,
+      pastSites: zp0.pastSites.filter(s => pk.set.has(s.positive)) });
+    const ringSites = zp.sites.slice(0, zp.ringCount);
+    // With the rings only, the drawn zones are written too, so the file keeps them (they are not stored).
     const parts = zp.zonesMode ? { zones: zp.sites } : { rings: [{ sites: ringSites.filter(s => !isAdded(s)), group: 'Active' },
       { sites: ringSites.filter(isAdded), group: 'Added point' }, { sites: zp.pastSites, group: 'Closed' }],
     zones: zp.show === 'both' ? zp.sites.slice(zp.ringCount) : state.drawn.length ? E.zoneSites(state.drawn) : [] };
@@ -2276,14 +3058,18 @@
     const now = new Date(), folder = X.localDate(now) + '_' + (EB.safeLabel($('em-png-label').value) || 'Emergency');
     if (!state.read) { say('em-export-result', 'warn', 'Load a positives file before exporting.'); return; }
     if (noAnimals()) { say('em-export-result', 'warn', 'Tick at least one kind of animal.'); return; }
-    const r = state.result || { rows: [], layers: [], leftOut: [] };
-    const t = E.exportRows(state.read, state.targets, r, state.unit, state.window);
+    // With positives picked, the files follow the picks: their positives, zones, sites and CVIs (the counties table
+    // is the Overview's, for the whole emergency).
+    const pk = state.pickNow;
+    const r = (pk ? state.tabResult : state.result) || { rows: [], layers: [], leftOut: [] };
+    const readOut = pk ? Object.assign({}, state.read, { positives: state.read.positives.filter(p => pk.set.has(p.index)), dropped: [] }) : state.read;
+    const t = E.exportRows(readOut, pk ? state.targets.filter(p => pk.set.has(p.index)) : state.targets, r, state.unit, state.window);
     const entries = [{ name: folder + '/', dir: true }], written = [];
     const add = (name, text) => { entries.push({ name: folder + '/' + name, data: text }); written.push(name); };
     add('positives.csv', csvOf(t.positives));
     add('counties.csv', csvOf(E.countyTable(state.read, E.countyRows(state.read, state.window, root.CVIWA_GEO.counties.features))));
     add('inside_the_zones.csv', csvOf(t.inside));
-    // Each layer's filters in words (2.8), where the map and its picture draw a funnel.
+    // Each layer's filters in words, where the map and its picture draw a funnel.
     add('layers.csv', csvOf({ columns: t.layers.columns.concat(['Filters']),
       rows: t.layers.rows.map((row, i) => row.concat([filtersText(r.layers[i].key)])) }));
     add('left_out.csv', csvOf(t.leftOut));
@@ -2291,7 +3077,7 @@
     add('zones.geojson', JSON.stringify(zonesGeoJson()) + '\n');
     if (cviOn()) {
       if (state.cviKey === null) { state.cviRes = cviQuery(); state.cviKey = state.version; }
-      const header = state.master.header.filter(h => !E.PRIVATE.test(h));
+      const header = E.cviExportHeader(state.master.header);
       add('cvi_movements.csv', X.lookupMatchesCsv({ header, rows: state.master.rows }, state.cviRes).text);
     }
     const show = shown(), zonesMode = show === 'zones';
@@ -2324,6 +3110,9 @@
       positives: state.read.positives.length,
       sites_inside: r.total || 0,
       distances: (state.unit === 'mi' ? 'miles (1 mile = 1.609344 km)' : 'km') + ', on a sphere of 6,378,137 m (CVI\'s rule)',
+      picked: pk ? pk.line : 'All positives',
+      ...(pk && pk.set.size ? { picked_positives: state.pickList.list.filter(p => pk.set.has(p.index)).map(p => p.name) } : {}),
+      ...(pk && pk.zones.length ? { picked_zones: pk.zones.slice() } : {}),
       export_label: $('em-png-label').value.trim(),
       exported_at: X.localTime(now)
     };
@@ -2344,7 +3133,7 @@
   // The branded page of the map as shown (branded.js, a copy of Premise Lookup's): 11 x 8.5 in, downloaded alone as
   // emergency_<type>_YYYY-MM-DD.png. Its options are in "Export & Preview": the background (Default, a tile background
   // loaded from its provider, or Streets from geo/streets-wa.js, loaded the first time it is used; with Default and a
-  // notice when one cannot be), the tiles' quality, the resolution (200 or 300 dpi), and (2.4) "Name markers in PNG",
+  // notice when one cannot be), the tiles' quality, the resolution (200 or 300 dpi), and "Name markers in PNG",
   // "Optional Filename" and "Optional Map Title". "Preview Map" shows the picture the button would save in CVI's
   // window. While the play runs, the picture shows the date shown.
   const EB = W.emergencyBranded, BR = W.branded;
@@ -2387,7 +3176,7 @@
       resolution: $('em-png-resolution').value, nameLayers: state.nameLayers.slice(), title: $('em-png-title').value,
       label: $('em-png-label').value };
   }
-  // Copied from site/cvi/app/ui.js (lines 1197 to 1204, v2.3) and lookup.js (lines 1957 to 1963): a script loaded
+  // Copied from site/cvi/app/ui.js, v2.3, and lookup.js: a script loaded
   // when first needed; the Streets data loaded once (a failed load is tried again next time), resolving to the data
   // or null.
   function loadScript(src) {
@@ -2406,8 +3195,13 @@
   }
   // The page's input: the positives shown, the zones drawn and the sites inside, as on the map; ch the choices.
   function pngInput(ch, background, streets, now) {
-    const read = state.read, end = windowEnd(), zp = state.zoneParts;
-    const shown = read.positives.filter(p => E.inWindow(p, state.window) && (closedShown() || !E.isPast(p, end)));
+    const read = state.read, end = windowEnd(), pk = state.pickNow, picked = new Set(state.tabSites || []);
+    // With positives picked, the picture shows the picks: their positives, zones and sites (its boxes count every
+    // positive, as the page's do).
+    const zp0 = state.zoneParts, zp = !pk ? zp0 : Object.assign({}, zp0, { sites: zp0.sites.filter(s => picked.has(s)),
+      pastSites: zp0.pastSites.filter(s => pk.set.has(s.positive)) });
+    const shown = read.positives.filter(p => E.inWindow(p, state.window) && (closedShown() || !E.isPast(p, end))
+      && (!pk || pk.set.has(p.index)));
     if (cviOn() && state.cviKey === null) { state.cviRes = cviQuery(); state.cviKey = state.version; }
     const res = cviOn() && state.cviRes && state.cviRes.summary ? state.cviRes : null;
     // The CVI tab's years: a run of years as "2025–2026", else listed.
@@ -2420,19 +3214,28 @@
       if (l) layers[k] = { label: l.label, pngLabel: l.layer && l.layer.label, color: l.color, shape: l.shape,
         filtered: isFiltered(k) };
     });
-    return { type: state.type, positives: shown.map(p => ({ name: p.name, lat: p.lat, lon: p.lon,
+    const out = { type: state.type, positives: shown.map(p => ({ name: p.name, lat: p.lat, lon: p.lon,
       color: p.status ? p.status.color : NO_STATUS, status: p.status ? p.status.label : 'No status', past: E.isPast(p, end),
       shape: E.animalShapeOf(read.type, p), shapes: E.animalShapesOf(read.type, p) })), animals: E.animalKeys(read.type, shown),
-    added: state.points.map(p => ({ name: p.name, lat: p.lat, lon: p.lon })), sites: zp.sites,
+    added: pk ? [] : state.points.map(p => ({ name: p.name, lat: p.lat, lon: p.lon })), sites: zp.sites,
     pastSites: zp.pastSites, zonesMode: zp.zonesMode, show: zp.show,
     zoneName: zp.show !== 'rings' ? E.zonesNamed(state.zoneFile ? state.zoneFile.name : null, state.drawn.length) : null,
-    rings: state.rings || [], unit: state.unit, result: state.result, layers, days: state.days.sites,
-    window: state.window, current: E.groups(read, state.window).current.length,
-    detected: E.valueBoxes(read, null, state.window).detected.value,
+    rings: state.rings || [], unit: state.unit, result: pk ? state.tabResult : state.result, layers, days: pk ? state.tabDays : state.days.sites,
+    window: state.window, current: E.groups(read, state.window).current.filter(p => E.isWashington(p, root.CVIWA_GEO.counties.features)).length,
+    detected: E.valueBoxes(read, null, state.window, null, null, root.CVIWA_GEO.counties.features).detected.value,
     cvi: res ? { cvis: res.summary.cvis, animals: res.summary.animals, matched: res.matched || [], years: yearsText,
       end: E.cviEndOf(state.cvi.end).key } : null, counties: root.CVIWA_GEO.counties.features, date: now,
+    lines: mapLines(movementLinesNow()).filter(l => l.level === 'county'),
     background, streets, nameLayers: ch.nameLayers, title: ch.title, label: ch.label, synthetic: !!state.synthetic,
     animalsOnly: animalsOnly() ? 'Positives: ' + animalsOnly().toLowerCase() + ' only' : null };
+    // The shaded counties; with the exact locations off, nothing that places a premises (no positive, point, ring,
+    // zone, site, CVI premises or line).
+    const sh = state.shades;
+    if (sh) out.shade = { rows: sh.rows.map(r => ({ county: r.county, n: r.n, color: r.color })), title: sh.title,
+      withClosed: sh.withClosed, outside: sh.outside, locations: !hidden() };
+    if (hidden()) Object.assign(out, { positives: [], animals: [], added: [], sites: [], pastSites: [], rings: [], result: null, layers: {},
+      days: [], cvi: null, lines: [], nameLayers: [] });
+    return out;
   }
   // The picture: a tile background or Streets loaded first when one is picked; when it cannot be, the Default
   // background and a notice (as Infrastructure's and Premise Lookup's).
@@ -2515,6 +3318,8 @@
   state.map = EM.create('em-map', root.CVIWA_GEO, () => compute(),
     () => say('em-zero', 'err', 'The map could not be drawn. Reload the page to try again.'));
   state.map.notify = msg => say('screenshot-status', 'info', msg);
+  state.map.onSelect = info => popupNode(info);   // a click's popup (map.js)
+  state.map.onToggle = i => { togglePick(i); };   // Ctrl-click or Cmd-click on a positive
   state.map.shotName = 'Emergency';   // the camera picture's name
   // The fit keeps the legend clear when it is over the map (on a phone it sits above it). Open, at its full width: the
   // population layers' rows come in after the fit and would widen it.
@@ -2522,6 +3327,11 @@
     const lg = $('em-legend'), css = root.getComputedStyle(lg);
     if (lg.hidden || css.position !== 'absolute') return 0;
     return (lg.open ? Math.max(lg.offsetWidth, parseFloat(css.maxWidth) || 0) : lg.offsetWidth) + 8;
+  };
+  // The movement lines' state labels at the map's edge keep clear of the legend while it is over the map.
+  state.map.legendRect = () => {
+    const lg = $('em-legend');
+    return !lg.hidden && root.getComputedStyle(lg).position === 'absolute' ? lg.getBoundingClientRect() : null;
   };
   // The home button fits what is shown (the shared button keeps its own name elsewhere).
   const home = $('em-map').querySelector('.map-fit');
@@ -2540,7 +3350,7 @@
   state.map.onBasemapRecovered = basemapChanged;
   state.map.map.on('style.load', () => { if (state.map.ready) basemapChanged(); });
 
-  // ---- Draw a zone (2.6) -----------------------------------------------------------------------------------------
+  // ---- Draw a zone -----------------------------------------------------------------------------------------
   // The fold under "Add a point on the map": the shape switch (Freehand | Rectangle | Square | Circle, the size box in
   // the unit shown for the square and the circle), "Draw on map" (while drawing a filled "Drawing", with Finish, Undo corner and Cancel beside it),
   // then the drawn zones, each with its name box, Edit and Remove, and its area and shape under them. Drawing and "Add
@@ -2752,7 +3562,7 @@
   });
 
   // Population context (shared/population.js): three switches, off when the page opens and turned on after each load
-  // of files (2.4); a layer's file loads the first time its switch is turned on, and a file that cannot be loaded
+  // of files; a layer's file loads the first time its switch is turned on, and a file that cannot be loaded
   // leaves its switch grayed with the message.
   // The population layers switched on whose files have loaded: the ones drawn (and in the legend).
   function pcDrawn() {

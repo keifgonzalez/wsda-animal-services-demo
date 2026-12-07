@@ -1,5 +1,6 @@
-/* The branded page frame shared by the branded map exports (S9): the CVI page's three maps, the Infrastructure
- * dashboard's Facilities map and, later, Premise Lookup (S11). Structural parity with CVI's branded PNGs: the same
+/* The branded page frame shared by the branded map exports: the CVI page's three maps, the Infrastructure
+ * dashboard's Facilities map, Premise Lookup and the Emergency dashboard. Structural parity with CVI's branded PNGs:
+ * the same
  * page size, regions, strings, numbers and colors as CVI's renderer (CVI shiny/R/static_map_renderer.R, "SMR" below),
  * drawn the browser's way. The page is built as vector
  * SVG in points (an 11 x 8.5 in page is 792 x 612 pt), so the same drawing gives the 200 dpi and 300 dpi PNGs.
@@ -30,9 +31,9 @@
  *                counts its circles hold (CVI labels the rounded in-between breaks and drops repeats)
  *   clusterSizeByCount the Locations circles sized by their class's largest count, area in proportion (CVI
  *                spaces the classes' sizes evenly from 3 to 15)
- *   sitesPanel   S11: Premise Lookup's QUERY SITES panel lists at most 8 sites ranked by matches, every name at one
+ *   sitesPanel   Premise Lookup's QUERY SITES panel lists at most 8 sites ranked by matches, every name at one
  *                size, cut with "…" to the column (CVI: up to 12 rows, long names shrunk)
- *   insetCorner  S11: Premise Lookup's WA inset goes to the first map corner clear of sites, points and names (CVI:
+ *   insetCorner  Premise Lookup's WA inset goes to the first map corner clear of sites, points and names (CVI:
  *                always the bottom right); County Focus's, to the first corner clear of the focus counties' land,
  *                circles, markers and names
  *   compactTop   CH: WA State's Top 3 box with one list (one direction or Combined) half as tall, its rows as close
@@ -471,7 +472,7 @@
     return { parts: parts.join(''), rows, tiles: placed };
   }
 
-  // ── Value boxes (County Focus and, later, Premise Lookup; SMR 46-70) ──────────────────────────────────────────
+  // ── Value boxes (County Focus and Premise Lookup; SMR 46-70) ──────────────────────────────────────────
   // Tiles side by side in a region of the page (x, y, width, height as page fractions): each a colored box with its
   // value (bold, ggplot2 size 5.2) over its label (2.7), both white; a gap of 0.035 of the region between tiles.
   function valueBoxes(stats, x, y, width, height) {

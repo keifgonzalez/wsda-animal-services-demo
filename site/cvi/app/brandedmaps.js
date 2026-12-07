@@ -1,11 +1,11 @@
-/* Branded map PNGs of the CVI page (S9): what each map shows on the shared branded page (site/shared/branded.js).
+/* Branded map PNGs of the CVI page: what each map shows on the shared branded page (site/shared/branded.js).
  * Structural parity with CVI's renderers in shiny/R/static_map_renderer.R ("SMR"): the same title,
  * rows, boxes, legend, marks and colors, computed from the numbers the page already shows on screen.
  *
  * The WA State map (render_branded_county_map, SMR 2838-3220) on the Default background. wa() returns the
  * page's model (every string, number and color, for the tests) and its SVG parts; branded.svg() and branded.png()
  * turn them into the picture. Deliberate differences: Web Mercator, the brand options (branded.js),
- * the page's direction palettes and Combined color (S1.1, as on screen), the page's own label placement. */
+ * the page's direction palettes and Combined color (as on screen), the page's own label placement. */
 (function (root) {
   'use strict';
   const B = () => root.WSDA.branded;
@@ -363,7 +363,7 @@
       extent: { west, east, south, north }, mask: maskFeatures.map(f => BR.pathData(f.geometry, fit.project)), zoom };
   }
 
-  // ── Neighboring regions (NR) on WA State, as on screen ──────────────────────────────────────────────────────
+  // ── Neighboring regions on WA State, as on screen ──────────────────────────────────────────────────────
   // regions: [{ id, outline (a GeoJSON feature), counties (a FeatureCollection, or null when its county lines are
   // off), credit, statement }]. While one is drawn, the neighbors take Washington's usual gray and Washington turns white with
   // light gray county lines (the screen's rule); the regions' credits join the source line.
@@ -384,7 +384,7 @@
   const waLand = regions => (regions && regions.length ? { fill: '#ffffff', line: '#c8c8c8' }
     : { fill: '#e8e8e8', line: '#ffffff' });
 
-  // ── Population context (PC, shared/population.js) ─────────────────────────────────────────────────────────────
+  // ── Population context (shared/population.js) ─────────────────────────────────────────────────────────────
   // input.population: { on: { cities, places, density }, ramp, names } (names false: the layers' names left out, as
   // with Streets). Null while every layer is off, so nothing is added. The names are drawn over the circles, a name
   // going on top of a circle only when it has no spot clear of them.
@@ -599,7 +599,7 @@
   // CVI's height and grows up to maxH; the sizing line at the bottom. extra: the population layers' rows, at the
   // foot. When they make the column too tall for the circles to stay apart, each section's size samples go side by
   // side in one row instead (County Focus's rule), if every row fits the box's width; with no extra rows the
-  // legend is S9's.
+  // legend is the usual one.
   function legendBySize(legend, legendH, maxH, style, extra) {
     const BR = B();
     const row = (color, size, label, labelSize) => ({ circle: { size, stroke: 0.6, fill: color, opacity: 0.4 },
@@ -684,7 +684,7 @@
       };
     }).sort((a, b) => b.size - a.size || a.i - b.i);
     const { mapPanel, fit } = fitAboveBand(0, 0, L.mapW, 1 - L.headerH, expand(WA_LIMITS), input.band);
-    // Spotlight (S2a, as on screen): the other counties' circles at 10% opacity under the spotlit ones.
+    // Spotlight (as on screen): the other counties' circles at 10% opacity under the spotlit ones.
     const spot = new Set(input.spotlight || []);
     const drawn = circles.map(c => {
       const [x, y] = fit.project(c.lon, c.lat);
@@ -713,7 +713,7 @@
     return items;
   }
 
-  // ── CH: WA State's shaded counties (choropleth.js) ──────────────────────────────────────────────────────────────────
+  // ── WA State's shaded counties (choropleth.js) ──────────────────────────────────────────────────────────────────
   // input.shade: { measure, method, nBins, opacity, cls (optional: the classes shared by Compare's maps or the GIF's
   // frames; else this map's own) }. Returns { cls, counties (one per county: name, value, cls, color, none), legend }.
   const CP = () => root.CVIWA.choropleth;
@@ -788,14 +788,14 @@
     const rows = input.rows;
     const palette = input.palette || 'WSDA Default';
     const { bg, toSize, mapPanel, fit, drawn } = waLayout(input);
-    // CH: shaded counties in place of the circles (not with the movement view, which takes over as on screen).
+    // Shaded counties in place of the circles (not with the movement view, which takes over as on screen).
     const shaded = input.shade && !input.movement ? waShade(input) : null;
     // The GIF's shared scale: the legend from every frame's values (input.scale.values: all, Inbound, Outbound).
     const values = input.scale ? input.scale.values : null;
 
     // Strings and numbers.
     const dirLabel = directionLabel(f.direction);
-    // CH: on the shaded map by Animals per square mile the title names that measure, as its legend does:
+    // On the shaded map by Animals per square mile the title names that measure, as its legend does:
     // "ANIMAL IMPORTS PER SQ MI – …".
     const perSqMi = !!shaded && input.shade.measure === 'per_sq_mi';
     const auto = (perSqMi ? 'ANIMAL ' + dirLabel + ' PER SQ MI' : 'TOTAL ANIMAL ' + dirLabel) + ' – ' +
@@ -882,7 +882,7 @@
     // The GIF: input.obstacles, every frame's circles together, so the names are placed the same in
     // every frame (around all of them), and a frame draws only its own counties' names.
     const labelPt = BR.textPt(3.2);
-    // CH: on the shaded map every county is named, each tried first at its label point (the live map's), with no
+    // On the shaded map every county is named, each tried first at its label point (the live map's), with no
     // circles to go around; the same in every GIF frame.
     const around = shaded ? [] : input.obstacles || drawn;
     const geoLabels = (root.CVIWA_GEO && root.CVIWA_GEO.labels) || [];
@@ -908,7 +908,7 @@
     for (const lb of labels.filter(l => l.over)) mapParts.push(countyName(lb));
     if (popNames) mapParts.push(popNames.markup);
 
-    // MC's movement view in place of the circles, as on screen.
+    // The movement view in place of the circles, as on screen.
     if (input.movement) {
       // The Top 3 Movements box holds one list: half as tall in the page's style.
       return waMovement(input, style, { title, meta, stats, mapPanel, fit, features,
@@ -989,7 +989,7 @@
     return { model, parts, style };
   }
 
-  // ── WA State's movement view (MC) ───────────────────────────────────────────────────────────────────────────
+  // ── WA State's movement view ───────────────────────────────────────────────────────────────────────────
   // What the screen draws (movement.mapView): lines by rank group with arrowheads, rings for movement within a
   // county, the corridor chart's badges 1 to 3, faded lines and rings outside a picked corridor (with a spotlight
   // alone, only the pairs and rings touching it).
@@ -1249,7 +1249,7 @@
   // species, years, quarters, combine, scaling, nBins, palette, multiplier, opacity, lines = state lines on),
   // universe, yearChoices, title, date, states (us-states.js features). Returns null when there is no line (CVI: "no data
   // matches current filters").
-  // CH: input.shade ({ method, nBins, opacity, cls: the classes shared by the GIF's frames, else this page's own }):
+  // Input.shade ({ method, nBins, opacity, cls: the classes shared by the GIF's frames, else this page's own }):
   // shaded states in place of the lines: each state with movements in its class's color at the fill opacity, the
   // others plain land, white state lines, Washington white with its dark outline (the hub); while states are picked
   // in a chart the others dimmed and the picked ones outlined; the legend shows the classes.
@@ -1396,7 +1396,7 @@
 
     // The legend: CVI's tiers on the lines' totals (labels rounded, widths against each other, times the
     // multiplier), else CVI's fixed tiers (not multiplied) (SMR 2213-2229, 1745-1795). The GIF: on every frame's totals.
-    // Each tier's width as the map draws that value (asMap above; S1.1's rule for the live legends).
+    // Each tier's width as the map draws that value (asMap above; the rule of the live legends).
     const tiers = scale.tiers;
     const fixed = !tiers || !tiers.values.length;
     const legend = {
@@ -1435,7 +1435,7 @@
       mapParts.push('<path d="' + d + '" fill="' + FLOW_THEME.waFill + '" fill-opacity="0.7" stroke="' +
         FLOW_THEME.waOutline + '" stroke-width="' + BR.num(BR.linePt(0.55)) + '" stroke-linejoin="round"/>');
     }
-    // MC: while states are picked in a chart, the other states' lines at 10% opacity, as on screen.
+    // While states are picked in a chart, the other states' lines at 10% opacity, as on screen.
     const lit = new Set(input.highlight || []);
     for (const ln of lines) ln.opacity = !lit.size || lit.has(ln.state) ? opacity : 0.10;
     // The insets under the lines; a line to Alaska or Hawaii runs straight from Washington's anchor to the
@@ -1869,7 +1869,7 @@
     const circles = grouped.map((c, i) => Object.assign(c, { size: toSize(c.radius_px), i }))
       .sort((a, b) => b.size - a.size || a.i - b.i)
       .map(c => Object.assign(c, { stroke: Math.max(0.35, Math.min(1.6, c.size * 0.10)), opacity }));
-    // MC: while premises are picked in a chart (a premises, county or corridor), a circle holding none of them is
+    // While premises are picked in a chart (a premises, county or corridor), a circle holding none of them is
     // drawn at 10% opacity, as on screen.
     if (input.highlight) {
       circles.forEach(c => { c.lit = c.members.some(k => input.highlight.has(k)); if (!c.lit) c.opacity = 0.10; });
@@ -2114,7 +2114,7 @@
         popCorner = populationCorner(popRows, mapPanel, around.concat(markers), mapNameBoxes,
           Math.max(0.03, input.band || 0), insetAtBox);
       }
-      // Still short of room with the facility layers on (2.2): their text smaller, each size tried with the
+      // Still short of room with the facility layers on: their text smaller, each size tried with the
       // grouping note as it is, then in one line; then the last layers named as "and N more layers (see the CSV
       // export)", as many listed as fit at the smallest text with the note in one line.
       if (!legendBox.fits && facilities.length) {
@@ -2164,7 +2164,7 @@
       view: 'focus', title, titleSize: BR.titleSize(title), meta, stats, boxes, top, legend,
       legendY: lgY, legendHeight: legendBox.height, legendCircles: legendBox.circles, legendOverlap: legendBox.overlap,
       legendAcross: !!legendBox.across, legendAcrossRows: legendBox.acrossRows || 0, legendSqueezed: !!legendBox.squeezed,
-      // The key's facility rows (each row's layer names), their text size and the layers named only in a count (2.2).
+      // The key's facility rows (each row's layer names), their text size and the layers named only in a count.
       legendFacilityRows: legendBox.facilityRows || null, legendFacilityScale: legendBox.facilityScale || 1,
       legendFacilitiesLeftOut: legendBox.facilitiesLeftOut || 0, legendFits: legendBox.fits === undefined ? null : legendBox.fits,
       circles: drawn, grouped: { premises: plain.length, circles: grouped.length, note: noteLines, noteY },
@@ -2190,7 +2190,7 @@
     return { model, parts, style };
   }
 
-  // The County Focus key in the page's style (2.2: CVI's order, .build_focus_legend SMR 4261-4430,
+  // The County Focus key in the page's style (CVI's order, .build_focus_legend SMR 4261-4430,
   // ran the facility rows into the premises rows once the box was short): CVI PREMISES first (the two roles, then
   // "Animals per premises" with the size tiers and the sizing line), then FACILITY LOCATIONS (each layer's mark and
   // label, the registry's order), two layers to a row when both names fit their half. The role and facility rows are
@@ -2402,7 +2402,7 @@
       '.png';
   }
 
-  // ── Premise Lookup's branded proximity map (S11; render_branded_proximity_map, SMR 5509-5923) ────────────────────
+  // ── Premise Lookup's branded proximity map (render_branded_proximity_map, SMR 5509-5923) ────────────────────
   // CVI's page: the header, "Endpoint: …" and Last Updated, the period with the Sites / CVIs / Animals boxes, the
   // map of the sites, their buffers and the matched origins and destinations, the QUERY SITES panel (.build_
   // proximity_panel, SMR 5140-5330), the MAP KEY (.build_proximity_legend, SMR 5355-5507) over the scale bar, and the
@@ -2755,7 +2755,7 @@
   }
   // The page's layout (the legend column by size): each row as tall as its mark, the box growing up to maxH; the
   // population rows after the key. The facility layers stay in one column while their rows can be drawn at
-  // MIN_KEY_SQUEEZE of their height or more, and never closer than their label's lines (2.2: CVI's
+  // MIN_KEY_SQUEEZE of their height or more, and never closer than their label's lines (CVI's
   // 0.6 alone let a name on two lines run into the next row; Emergency's key fixed it first); before listing fewer
   // layers, their rows are tried in smaller text (KEY_TEXT_STEPS of the key's text size); else the key lists the
   // layers with the most facilities, as many as fit at the smallest text, and "and N more layers (see the
@@ -3174,7 +3174,7 @@
       keyY: lgY, keyHeight: key.height, keyRows: key.rows, keyFits: key.fits, keyMode: key.mode || 'even',
       keySqueeze: key.squeeze === undefined ? 1 : key.squeeze,
       keyShown: key.shown || null,
-      keyTextScale: key.textScale || 1, keyLeast: key.least || null,   // 2.2: the layers' text size; the least squeeze kept
+      keyTextScale: key.textScale || 1, keyLeast: key.least || null,   // The layers' text size; the least squeeze kept
       extent, corrected, scale, mapKm, mapPanel: { left: mapPanel.left, top: mapPanel.top, width: mapPanel.width,
         height: mapPanel.height },
       sites: siteMarks.map((m, i) => ({ name: m.name, x: m.x, y: m.y, lon: sites[i].lon, lat: sites[i].lat })),

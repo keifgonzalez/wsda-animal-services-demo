@@ -2,13 +2,13 @@
  * renders with bs_icon()). Bootstrap Icons: MIT license, notice in bootstrap-icons-LICENSE.txt (see ../../PROVENANCE.md). No icon font, nothing fetched.
  * Value boxes: stack, file-earmark-medical, geo-alt, tags; alert: info-circle; Reset All: arrow-counterclockwise (as
  * CVI); screenshot button: camera (the browser's own choice; CVI's control draws its own).
- * S2b period block (as CVI): calendar3, calendar-event, clock-history, layout-split, arrow-left-circle, arrow-right-circle,
+ * Period block (as CVI): calendar3, calendar-event, clock-history, layout-split, arrow-left-circle, arrow-right-circle,
  * arrow-up-short, layers, speedometer2; Play/Pause: play-fill, pause-fill (the browser's own choice; Shiny draws its own).
  * Fit button on each map: house (the browser's own choice; CVI has only the Map Style button).
- * S4 (as CVI): map and globe-americas (Map View buttons; the Flow map's States box and section headings).
- * S5 (as CVI): bullseye (the County Focus button and section headings) and buildings (its Premises box).
- * S11 (as CVI): geo, geo-alt-fill and crosshair (Premise Lookup's Distinct origins, Distinct destinations and Sites
- * with matches tiles).
+ * Map View (as CVI): map and globe-americas (Map View buttons; the Flow map's States box and section headings).
+ * County Focus (as CVI): bullseye (the County Focus button and section headings) and buildings (its Premises box).
+ * Premise Lookup (as CVI): geo, geo-alt-fill and crosshair (Premise Lookup's Distinct origins, Distinct destinations
+ * and Sites with matches tiles).
  * Button icons (CVI's own buttons carry Font Awesome icons, given here by their Bootstrap counterparts):
  * eye, table, bar-chart, clipboard-data, download, search, plus-lg, dash-lg, x-lg, x-circle, box-arrow-up-right,
  * file-earmark-zip. */

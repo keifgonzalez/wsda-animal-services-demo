@@ -13,7 +13,7 @@
 #
 # Needs: R >= 4.4 with sf, jsonlite and openssl already installed. Writes only <out>/us-states.js and
 # <out>/state-centers.js (default site/geo/). Outlines: counties in EPSG:4326, coordinates rounded to DIGITS with repeated
-# points dropped (4 decimals, as the NR county files), unioned per state; then the states' border network simplified once at TOLERANCE degrees (each line
+# points dropped (4 decimals, as the county files), unioned per state; then the states' border network simplified once at TOLERANCE degrees (each line
 # between junctions on its own, end points kept, as derive_regions.R does for British Columbia), so two neighbors keep
 # one border; islands under MIN_KM2 left out; rounded again. Stops on a count, code, validity, extent, area or center
 # check that fails. Every center must lie inside its own state: the drawn outline, or for Alaska and Hawaii (not drawn)
@@ -120,7 +120,7 @@ codes <- sort(unique(as.character(x$STUSPS)), method = "radix")
 if (length(codes) != COUNT) stop(length(codes), " states, expected ", COUNT)
 cat(sprintf("%d counties in %d states and DC\n", nrow(x), length(codes) - 1L))
 one_state <- function(rows) {
-  g <- st_sfc(lapply(st_geometry(rows), clean_geom, digits = 4L), crs = 4326)   # as the NR county files
+  g <- st_sfc(lapply(st_geometry(rows), clean_geom, digits = 4L), crs = 4326)   # as the county files
   st_cast(suppressMessages(st_union(st_make_valid(g)))[[1]], "MULTIPOLYGON")
 }
 full <- st_sfc(lapply(codes, function(cd) one_state(x[x$STUSPS == cd, ])), crs = 4326)

@@ -1,39 +1,44 @@
-/* Emergency Response's branded PNG (E1b): the map picture for a briefing, 11 x 8.5 in at 200 or 300 dpi, on the
+/* Emergency Response's branded PNG: the map picture for a briefing, 11 x 8.5 in at 200 or 300 dpi, on the
  * shared branded page (site/shared/branded.js).
  *
- * A copy of Premise Lookup's branded proximity page: site/cvi/app/brandedmaps.js proximity() (lines 2775 to 3119,
- * v2.0) with the helpers it does not export or that change (proximityPanelRows, proximityPanelParts, keyLines,
- * proximityKeyColumn, proximityInset and the shape sizes, lines 2364 to 2768; touchesBox and boxesMeet, lines 441 to
- * 448). Each piece keeps its shape, so a
+ * A copy of Premise Lookup's branded proximity page: site/cvi/app/brandedmaps.js proximity(), v2.0, with the helpers
+ * it does not export or that change (proximityPanelRows, proximityPanelParts, keyLines, proximityKeyColumn,
+ * proximityInset and the shape sizes; touchesBox and boxesMeet). Each piece keeps its shape, so a
  * later fix to the original can be carried over. The helpers brandedmaps.js exports are called unchanged (the page
  * loads it, with shared/branded.js, tiles.js and labels.js, as the Infrastructure page does). The copy's changes:
  *   - the title from the type ("HPAI RESPONSE MAP", "NEW WORLD SCREWWORM RESPONSE MAP"), the period line by the view
- *     (2.5: the pin and "Active on Oct 5, 2026", or the span and "Detected Sep 1, 2026 to Oct 5, 2026, active and
+ *     (the pin and "Active on Oct 5, 2026", or the span and "Detected Sep 1, 2026 to Oct 5, 2026, active and
  *     closed", with a "Detected" box first), the meta line naming the zones in both units and "As of" the view's end;
  *   - the panel "POSITIVES" in place of "QUERY SITES": one row per positive with zones (or per zone-file zone), its
  *     count the sites inside its zones, its lines the county and the days since the last positive (in place of CVI's
- *     matched origins and destinations); on the county line (2.7) each layer's mark with its count of the sites
+ *     matched origins and destinations); on the county line each layer's mark with its count of the sites
  *     inside, wrapping under it, and a note under the rows when a site counts under two of them;
  *   - each positive in its status color and its animal's shape (CVI: one red bullseye), the shapes on one row of the
  *     key under the positives' rows; past ones hollow and faded (only when shown), added
  *     points in the page's pick color; the rings in the type's colors (CVI: three ring colors by radius), past rings
- *     gray and dashed, a zone file's zones in the live map's zone color (2.6: a zone drawn on the map dashed, its key
+ *     gray and dashed, a zone file's zones in the live map's zone color (a zone drawn on the map dashed, its key
  *     row "Zone (drawn)" under "Zone (from file)", the meta line "Zones: zones.geojson and 2 drawn"); the key's ring rows "Infection zone (3 km)"
  *     in both units (the page's first), the key's layer rows with their counts in a right-hand column under "SITES
  *     INSIDE" (CVI: "Layer: 8 inside" after the name); in the panel each row as tall as its lines, at most 1.2 times
- *     CVI's size, the days in italics, a zone's long name on up to three lines and its area in place of a county line (2.6), a
+ *     CVI's size, the days in italics, a zone's long name on up to three lines and its area in place of a county line, a
  *     positive's long name drawn smaller before it is cut;
  *   - the boxes: the current positives and the sites inside, with a CVI master also the CVIs and animals matched
  *     (CVI's facilities-only page: sites, facilities and layers), drawn here (valueBoxes): starting after the period line,
  *     taller, a long label smaller so it fits; the panel's footer one row, "Positives with a site
  *     inside: 6 of 6" (CVI: three); with a master, the CVI premises with an origin or a destination in a zone drawn
  *     hollow (CVI: filled dots), under "CVI PREMISES" in the key with the CVI tab's years;
- *   - a facilities-only input (no CVI query fields); the backgrounds Default, the tile backgrounds and Streets (2.4;
+ *   - a facilities-only input (no CVI query fields); the backgrounds Default, the tile backgrounds and Streets (
  *     the population and county-page branches are left out); under Streets the counties light gray (County Focus's
  *     #f5f5f5) with their lines over the streets;
- *   - the names picked under "Name markers in PNG" (2.4): the positives' (and the added points') when "Positives" is
+ *   - the names picked under "Name markers in PNG": the positives' (and the added points') when "Positives" is
  *     picked, then each picked layer's sites inside, as CVI's "Show facility labels" names them, clear of the marks
  *     and of the positives' names;
+ *   - the counties shaded by their premises, over the land, their steps first in the key; with the exact locations
+ *     off, nothing that places a premises (no positive, ring, zone, site, CVI premises, line, name or inset), the
+ *     boxes counting the premises and the counties, the panel "COUNTIES", and the line under the map saying so;
+ *   - the movement lines, as the live map draws them at the state's view (one per county pair and way, a movement
+ *     within one county a ring), under the CVI premises and the positives, another state's end named where its lines
+ *     leave the map, and their rows under "MOVEMENT LINES" in the key;
  *   - the sensitive-data line above the source line; the title typed in "Optional Map Title" or the type's; the file
  *     name from "Optional Filename" (YYYY-MM-DD_<name>.png) or emergency_<type>_YYYY-MM-DD.png.
  *
@@ -45,11 +50,14 @@
  * areaM2, rules.js zoneSites), pastSites (the past positives' rings, when drawn), zonesMode, show ('rings', 'zones' or
  * 'both', 3b: in Both the ring sites and the zone sites together), zoneName (rules.js zonesNamed), rings, unit, result (rules.js inside()'s, or null), layers ({ key: { label, pngLabel,
  * color, shape } }), days (rules.js daysSince for sites), window ({ start, end }), current (the current positives'
- * count), cvi ({ cvis, animals, matched (the CVI query's matched rows, with hitOrigin and hitDest), years, end (2.8:
- * 'either', 'origin' or 'dest', the ends the key names) } or null), counties (GeoJSON features), date, background, streets (geo/streets-wa.js's data, with the
+ * count), cvi ({ cvis, animals, matched (the CVI query's matched rows, with hitOrigin and hitDest), years, end (
+ * 'either', 'origin' or 'dest', the ends the key names) } or null), shade ({ rows: [{ county, n, color }], title, withClosed,
+ * outside, locations } or none), lines ([{ from, to ([lon, lat]), kind ('leaving',
+ * 'arriving' or 'between'), within, animals, outside, farName, cvis (how many) }], rules.js movementLines' county
+ * lines, or none), counties (GeoJSON features), date, background, streets (geo/streets-wa.js's data, with the
  * background 'vector:streets'), nameLayers (the keys named: 'positives' and layer keys; the positives when left
  * out), title (typed, or blank), label (typed, or blank), synthetic, animalsOnly ("Positives: cattle only" with a kind
- * of animal left out, 2.7, at the start of the line over the map; or null) }.
+ * of animal left out, at the start of the line over the map; or null) }.
  * title(type, typed) -> the page's title; fileName(type, date, label) -> "emergency_hpai_2026-10-22.png" or
  * "2026-10-22_<label>.png"; safeLabel(label) -> the label as a file name. Pure: branded.svg() and branded.png() make
  * the picture. */
@@ -67,6 +75,13 @@
   const CVI_ORIGIN = '#F0A06E';   // a CVI premises that is a movement's origin in a zone (brandedmaps.js PROX.origin)
   const CVI_DEST = '#1C9CD9';     // ... its destination in a zone (PROX.dest)
   const PAST_OPACITY = 0.55;
+  // The movement lines (map.js LINE_COLORS and lineWidth): leaving, arriving, between ticked points; a line's width
+  // (in the map's pixels) by its animals, drawn here at LINE_SCALE of it in the picture's line widths.
+  const LINE_COLORS = { leaving: CVI_ORIGIN, arriving: CVI_DEST, between: PAST };
+  const lineWidth = animals => 1 + Math.min(5, Math.sqrt(Math.max(0, animals)) / 6);
+  const LINE_SCALE = 0.3;
+  // The shaded counties' fill, as the live map's (map.js SHADE_OPACITY).
+  const SHADE_OPACITY = 0.8;
   const PANEL_H = 0.46;
   // The least size of the panel's rows (against CVI's) that the key may take room down to.
   const PANEL_FLOOR_SCL = 0.85;
@@ -99,7 +114,7 @@
     return { shown: distance(d, u), other: String(Number(x.toFixed(1))) + ' ' + E().UNITS[o].label };
   }
 
-  // ── Copied from brandedmaps.js (lines 441 to 448) ──
+  // ── Copied from brandedmaps.js: touchesBox and boxesMeet ──
   // A circle { x, y, r } touching a box; two boxes meeting.
   const touchesBox = (c, b) => {
     const dx = c.x - Math.max(b.x0, Math.min(c.x, b.x1));
@@ -109,20 +124,20 @@
   // Whether two boxes ({ x0, x1, y0, y1 }) overlap.
   const boxesMeet = (a, b) => Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
 
-  // ── Copied from brandedmaps.js (lines 2389 to 2406): the shapes' sizes and the site's bullseye ──
+  // ── Copied from brandedmaps.js: the shapes' sizes and the site's bullseye ──
   const shapeFs = (size, stroke) => size * B().textPt(1) + stroke * (96 / 25.4) / 2;
   const bullseyeR = (size, stroke) => 0.375 * shapeFs(size, stroke) * 1.1;
   const bullseyeReach = (size, stroke) => 1.16 * bullseyeR(size, stroke);
   const shapeHeight = (shape, size, stroke) => (shape === 'bullseye' || shape === 'animal' || shape === 'animals' ? 2 * bullseyeReach(size, stroke)
     : 0.375 * shapeFs(size, stroke) * (shape === 22 ? 2 * 0.886226925452758 : shape === 23 ? 2 * 1.2533141373155
       : shape === 24 ? 1.55512030155621 + 0.77756015077811 : 2));
-  // A filtered layer's funnel (2.8) on a 10 x 10 box, before its name in the key and in the page's legend
+  // A filtered layer's funnel on a 10 x 10 box, before its name in the key and in the page's legend
   // (app.js funnelMark); drawn size wide, its middle at y.
   const FUNNEL = 'M0.5 1.5H9.5L6 5.6V9.5L4 8.3V5.6Z';
   const funnelSvg = (x, y, size) => '<path transform="translate(' + B().num(x) + ' ' + B().num(y - size / 2) + ') scale('
     + B().num(size / 10) + ')" d="' + FUNNEL + '" fill="#555555"/>';
   // A positive's bullseye in its status color (CVI's siteMark is always red); a past one hollow (no middle dot) and
-  // faded. In its animal's shape (2.4, rules.js animalShapeOf): a circle as before, else facilities.js markPath's
+  // faded. In its animal's shape (rules.js animalShapeOf): a circle as before, else facilities.js markPath's
   // square or triangle (sized to look as heavy as the circle), with a middle mark of the same shape.
   function positiveMark(x, y, size, stroke, color, past, shape) {
     const BR = B(), r = bullseyeR(size, stroke);
@@ -136,7 +151,7 @@
       BR.esc(color) + '" stroke-width="' + BR.num(0.32 * r) + '"' + fade + '/>' + (past ? '' : '<circle cx="' +
       BR.num(x) + '" cy="' + BR.num(y) + '" r="' + BR.num(0.34 * r) + '" fill="' + BR.esc(color) + '"/>');
   }
-  // A positive naming more than one kind (2.8, rules.js animalShapesOf): each kind's mark side by side, the row
+  // A positive naming more than one kind (rules.js animalShapesOf): each kind's mark side by side, the row
   // centered on its spot, as on the live map. One shape is positiveMark's own.
   const positiveStep = (size, stroke) => 2 * bullseyeReach(size, stroke);
   function positiveMarks(x, y, size, stroke, color, past, shapes) {
@@ -145,27 +160,27 @@
     return list.map((shape, i) => positiveMark(left + i * step, y, size, stroke, color, past, shape)).join('');
   }
 
-  // ── Copied from brandedmaps.js (lines 2466 to 2546, proximityPanelRows in the page's style): the panel's rows ──
+  // ── Copied from brandedmaps.js (proximityPanelRows, in the page's style): the panel's rows ──
   // rows: [{ name, count (sites inside its zones), county (null for a zone), days (text, or null), layers ([{ color,
-  // shape, n }]: the sites inside by layer, 2.7) }]. At most 8 rows, the most sites inside first (ties in the order
+  // shape, n }]: the sites inside by layer) }]. At most 8 rows, the most sites inside first (ties in the order
   // given), each cut with "…" to the column. Each row is as tall as its lines (CVI's rows are one height): the name and
   // count, the county, then the days (where CVI writes the matched origins and destinations). The sites inside by
-  // layer (2.7): each layer's mark and count, as many on a line as fit the column, starting on the county
+  // layer: each layer's mark and count, as many on a line as fit the column, starting on the county
   // line after the county and wrapping under it (under the name in a row without a county line). A row without a
   // county line (a zone) takes a long name onto up to three lines at the row's size, so two zone names are not cut
   // alike; a positive's long name is drawn smaller, down to the smallest rows' size, before it is cut. The rows' size
   // follows CVI's (from the space per row), at most 1.2 (CVI's 1.5 made two rows shout), drawn smaller together only
-  // when the rows do not fit; rows that still do not fit at the smallest size are left out, the last first (2.7), so a
+  // when the rows do not fit; rows that still do not fit at the smallest size are left out, the last first, so a
   // row never runs into the notes or the footer. word: "positive" or "zone", for the note of the rows not listed;
   // footerRows: the footer's rows (3 by default). panelH: the panel's height (a page fraction, PANEL_H by default; less
   // when the key needs the room): the title band, the column labels and the footer keep their size, the rows get what
   // is left. note: a line over the footer under the note of the rows not listed ("A shared site counts under each
   // positive"), or null. needAt(scl): the page height the panel needs with its first rows at scl, without their layers'
-  // marks (2.7: the key keeps the room it had); least(): the page height of the panel listing only its first row, at the
+  // marks (the key keeps the room it had); least(): the page height of the panel listing only its first row, at the
   // smallest size (the room the key may take down to, so it names every layer the marks stand for).
   const PANEL_ROWS = 8;
   const MIN_SCL = 0.72, MAX_SCL = 1.2;
-  function panelRows(rows, width, word, footerRows, panelH, note) {
+  function panelRows(rows, width, word, footerRows, panelH, note, rankedBy) {
     const BR = B();
     const u = (panelH || PANEL_H) / PANEL_H;   // the panel's height against PANEL_H; the bands below are PANEL_H's
     const hdrH = 0.085 / u;
@@ -180,7 +195,7 @@
     const n = rows.length;
     // The notes over the footer with shown rows listed: the rows not listed, then note.
     const notesOf = shown => [n > shown ? (n - shown) + ' more ' + word + (n - shown === 1 ? '' : 's') +
-      ' not listed (ranked by sites inside)' : null, note || null].filter(Boolean);
+      ' not listed (ranked ' + (rankedBy || 'by sites inside') + ')' : null, note || null].filter(Boolean);
     // Their height (a fraction of PANEL_H): 0.045 for the first, 0.03 for each more, so two read as one block.
     const notesH = list => (list.length ? 0.045 + 0.03 * (list.length - 1) : 0);
     const firstN = Math.min(n, PANEL_ROWS);
@@ -274,7 +289,7 @@
       }
       return { listed, threeLine, scl, laid, fits: total(laid) <= avail + 1e-9 };
     };
-    // The safety net (2.7): at the smallest size and still too tall, one row fewer, the note saying how many are not.
+    // The safety net: at the smallest size and still too tall, one row fewer, the note saying how many are not.
     let showN = firstN, fit = fitRows(showN);
     while (!fit.fits && showN > 1) fit = fitRows(--showN);
     const notes = notesOf(showN);
@@ -297,16 +312,16 @@
     return out;
   }
 
-  // ── Copied from brandedmaps.js (lines 2547 to 2585): the panel, titled POSITIVES ──
-  function panelParts(p, panel, keyLabel, footer) {
+  // ── Copied from brandedmaps.js: the panel, titled POSITIVES ──
+  function panelParts(p, panel, keyLabel, footer, heads) {
     const BR = B();
     const parts = [BR.box(p)];
     const hang = pt => 0.358 * pt;
     parts.push(BR.rect(p.u(0), p.v(1), p.u(1) - p.u(0), p.v(1 - panel.hdrH) - p.v(1), TEAL));
-    parts.push(BR.text('POSITIVES', p.u(0.5), p.v(1 - panel.hdrH / 2), { pt: BR.textPt(3.4), color: '#ffffff',
+    parts.push(BR.text(heads ? heads.title : 'POSITIVES', p.u(0.5), p.v(1 - panel.hdrH / 2), { pt: BR.textPt(3.4), color: '#ffffff',
       bold: true, anchor: 'middle' }));
     const keyPt = BR.textPt(2.5);
-    parts.push(BR.text('Positive', p.u(0.05), p.v(panel.colKeyY) + hang(keyPt), { pt: keyPt, color: '#999999' }));
+    parts.push(BR.text(heads ? heads.column : 'Positive', p.u(0.05), p.v(panel.colKeyY) + hang(keyPt), { pt: keyPt, color: '#999999' }));
     parts.push(BR.text(keyLabel, p.u(0.96), p.v(panel.colKeyY) + hang(keyPt), { pt: keyPt, color: '#999999',
       anchor: 'end' }));
     for (const r of panel.rows) {
@@ -317,7 +332,7 @@
       if (r.subLeft) parts.push(BR.text(r.subLeft, p.u(0.05), p.v(r.subY), { pt: BR.textPt(r.subSize), color: '#7a8691' }));
       // The days in italics, so the name and count lead.
       if (r.days) parts.push(BR.text(r.days, p.u(0.05), p.v(r.daysY), { pt: BR.textPt(r.subSize), color: '#7a8691', italic: true }));
-      // The sites inside by layer (2.7): each layer's mark in its color and shape (white edged, as on the map), then
+      // The sites inside by layer: each layer's mark in its color and shape (white edged, as on the map), then
       // its count in bold.
       for (const ln of r.layerLines || []) {
         let x = p.u(0.05) + ln.x;
@@ -338,7 +353,7 @@
     panel.notes.forEach((t, k) => parts.push(BR.text(t, p.u(0.5), p.v(panel.footTop + (0.02 + (panel.notes.length - 1 - k) * 0.03) / panel.u),
       { pt: BR.textPt(2.5), color: '#888888', italic: true, anchor: 'middle' })));
     if (panel.empty) {
-      parts.push(BR.text('No positives with zones', p.u(0.5), p.v((panel.rowsTop + panel.footTop) / 2),
+      parts.push(BR.text(heads && heads.title === 'COUNTIES' ? 'No county with a premises' : 'No positives with zones', p.u(0.5), p.v((panel.rowsTop + panel.footTop) / 2),
         { pt: BR.textPt(3.0), color: '#888888', anchor: 'middle' }));
     }
     parts.push(BR.line(p.u(0.06), p.v(panel.footTop - 0.005 / panel.u), p.u(0.94), p.v(panel.footTop - 0.005 / panel.u), '#bbbbbb',
@@ -368,11 +383,21 @@
   // ring with its distance in the unit shown (or the zone file's), the past rings, then the facility layers.
   function keyItems(o) {
     const items = [{ type: 'header', label: 'MAP KEY' }];
+    // The shaded counties' steps first (as the live legend's), then "None" plain.
+    if (o.shade) {
+      items.push({ type: 'subheader', label: o.shade.title.toUpperCase() });
+      const step = (color, label) => items.push({ type: 'row', glyph: { shape: 22, size: 6, stroke: 0.5, fill: color, opacity: SHADE_OPACITY,
+        border: '#7a7a7a' }, label });
+      E().SHADE_STEPS.forEach((st, i) => step(E().SHADE_COLORS[i], st.label));
+      step('#e8e8e8', 'None');
+      if (o.shade.outside) items.push({ type: 'row', glyph: { shape: 22, size: 6, stroke: 0.5, fill: '#ffffff', opacity: 0, border: '#ffffff' },
+        label: o.shade.outside + ' outside Washington: not shaded, not counted' });
+    }
     const bullseye = (color, past) => ({ shape: 'bullseye', size: 4.5, stroke: 0.9, fill: color, past: !!past });
     o.statuses.forEach(s => items.push({ type: 'row', glyph: bullseye(s.color), label: s.label + ' positive' }));
     o.pastColors.forEach(c => items.push({ type: 'row', glyph: bullseye(c, true), label: 'Closed positive' }));
     if (o.added) items.push({ type: 'row', glyph: bullseye(PICK), label: 'Added point' });
-    // The animals by the marks' shapes (2.4), as the live legend's rows, under the positives' rows: side by side, each
+    // The animals by the marks' shapes, as the live legend's rows, under the positives' rows: side by side, each
     // shape before its word, as many on a row as fit, so a crowded key keeps its layers.
     animalRows(o.animals || []).forEach(row => items.push({ type: 'row', glyph: row, label: row.first }));
     const ring = (color, label, dashed) => items.push({ type: 'row', glyph: { shape: 22, size: 6, stroke: 0.9,
@@ -394,7 +419,7 @@
     }
     if (o.pastRings) ring(PAST, 'Closed positives\' rings', true);
     // With a CVI master: the premises a matched movement left from or went to inside a zone, each count on the right;
-    // only the end the CVI tab counts (2.8). Species picked under "Refine by species" draw no funnel here; the
+    // only the end the CVI tab counts. Species picked under "Refine by species" draw no funnel here; the
     // page's legend has one.
     if (o.cvi) {
       items.push({ type: 'subheader', label: 'CVI PREMISES' + (o.cvi.years ? ', ' + o.cvi.years : '') });
@@ -402,6 +427,15 @@
         opacity: 1, border: color }, label, count: S().comma(n) });
       if (o.cvi.end !== 'dest') end(CVI_ORIGIN, 'Origin in a zone', o.cvi.origins);
       if (o.cvi.end !== 'origin') end(CVI_DEST, 'Destination in a zone', o.cvi.dests);
+    }
+    // The movement lines drawn: a row for each way shown, then the width's meaning.
+    if (o.lines && o.lines.length) {
+      items.push({ type: 'subheader', label: 'MOVEMENT LINES' });
+      const row = (color, label, w) => items.push({ type: 'row', glyph: { shape: 'line', size: 4.5, color, width: w }, label });
+      if (o.lines.includes('leaving')) row(LINE_COLORS.leaving, 'Animals leaving a zone', 1.5);
+      if (o.lines.includes('arriving')) row(LINE_COLORS.arriving, 'Animals arriving in a zone', 1.5);
+      if (o.lines.includes('between')) row(LINE_COLORS.between, 'Between ticked points', 1.5);
+      row('#8c8c8c', 'Thicker: more animals', 5);
     }
     // The layers' sites drawn are the sites inside, so the heading says so and each row has its count on the right.
     if (o.facilities.length) {
@@ -414,13 +448,18 @@
   }
   // A key row's mark as SVG: a circle, a positive's bullseye, an animal's shape (white, a gray edge), the animals'
   // row across, or another ggplot2 shape.
-  const drawGlyph = (g, x, y) => (g.shape === 21 ? B().circle(x, y, g.size, g.stroke, g.fill, g.opacity, g.border, g.mark)
+  const drawGlyph = (g, x, y) => (g.shape === 'line' ? lineGlyph(g, x, y) : g.shape === 21 ? B().circle(x, y, g.size, g.stroke, g.fill, g.opacity, g.border, g.mark)
     : g.shape === 'bullseye' ? positiveMark(x, y, g.size, g.stroke, g.fill, g.past)
     : g.shape === 'animal' ? animalGlyph(g, x, y)
     : g.shape === 'funnel' ? funnelSvg(x - g.size / 2, y, g.size)
     : g.shape === 'animals' ? g.marks.map(m => animalGlyph({ size: g.size, stroke: g.stroke, mark: m.mark }, x + m.dx, y)).join('') +
       g.words.map(w => B().text(w.label, x + w.dx, y, { pt: g.pt, color: '#444444' })).join('')
       : dashedMark(BM().shapeMark(g.shape, x, y, g.size, g.stroke, g.fill, g.opacity, g.border), g.dashed));
+  // A movement line's key mark: a short stroke across the mark's place, partly see-through, as on the map.
+  const lineGlyph = (g, x, y) => {
+    const half = B().pointRadius(g.size, 0.5) * 1.4;
+    return '<g opacity="0.8" stroke-linecap="round">' + B().line(x - half, y, x + half, y, g.color, B().linePt(LINE_SCALE * g.width)) + '</g>';
+  };
   // A drawn zone's key mark: its outline dashed, as the zone's own on the map.
   const dashedMark = (mark, dashed) => (dashed ? mark.replace(/\/>/g, ' stroke-dasharray="2.4 1.6"/>') : mark);
 
@@ -431,7 +470,7 @@
     const rows = [];
     let row = null, end = 0;
     for (const a of animals) {
-      const words = a.legend || a.label;   // "Other animals (same mark as Wild mammals)" on a kind sharing a mark (2.8)
+      const words = a.legend || a.label;   // "Other animals (same mark as Wild mammals)" on a kind sharing a mark
       const at = end + 7 + r, wordEnd = at + r + 3 + BR.textWidth(words, pt);
       if (row && wordEnd <= 0.8 * inner) {
         row.marks.push({ mark: a.shape, dx: at });
@@ -451,7 +490,7 @@
       B().num(0.24 * r) + '" stroke-linejoin="round"/>';
   }
 
-  // ── Copied from brandedmaps.js (lines 2669 to 2744): the key's lines and its column ──
+  // ── Copied from brandedmaps.js: the key's lines and its column ──
   // A key label as one line, or as words wrapped onto up to three lines that fit the box beside the mark; a word too
   // long for a line, or a fourth line, is cut with "…".
   // less: points kept free at the right (a row's count).
@@ -477,9 +516,9 @@
     if (cur) lines.push(cur);
     return lines.length > 3 ? lines.slice(0, 2).concat([cut(lines.slice(2).join(' '))]) : lines;
   }
-  // The period line's words by the view (2.5; rules.js periodLine says the same in one string): "Active on" and the day
+  // The period line's words by the view (rules.js periodLine says the same in one string): "Active on" and the day
   // with the pin, or "Detected" and the two dates with the span (the key's "Closed positive" says the closed ones are
-  // drawn, so the line stays short enough for five boxes beside it); a window without a view, as before 2.5
+  // drawn, so the line stays short enough for five boxes beside it); a window without a view, as before
   // ("Detected between ... and ...", or "all dates").
   const ICON_PT = 13;
   function periodOf(win) {
@@ -535,7 +574,7 @@
     });
     return { parts: parts.join(''), boxes };
   }
-  // The meta line's left text (9 pt) cut with "…" to room points (2.7).
+  // The meta line's left text (9 pt) cut with "…" to room points.
   function metaLeft(t, room) {
     const BR = B();
     if (BR.textWidth(t, 9) <= room + 1e-6) return t;
@@ -566,6 +605,7 @@
     const markHeight = g => {
       const reach = g.mark ? root.WSDA.facilities.MARK_EXTENT[g.mark] || 1 : 1;
       return g.shape === 21 ? 2 * BR.pointRadius(g.size, g.stroke) * reach : g.shape === 'funnel' ? g.size
+        : g.shape === 'line' ? Math.max(BR.pointRadius(g.size, 0.5), BR.linePt(LINE_SCALE * g.width))
         : shapeHeight(g.shape, g.size, g.stroke);
     };
     // A row's count, bold at the key's right edge (the box's u(0.94): its margin is 5 points), drawn with its mark.
@@ -573,7 +613,7 @@
     const countOf = (it, yy, pt) => (it.count === undefined ? '' : BR.text(it.count, right, yy, { pt, color: BLUE,
       bold: true, anchor: 'end' }));
     // A row at its text size (pt: the key's, or smaller for the layers when the key is crowded). A filtered layer's
-    // row (2.8) has a funnel where its words start, beside the first line, and the words after it.
+    // row has a funnel where its words start, beside the first line, and the words after it.
     const inner = BR.px(BR.LAYOUT.gutterW) - 10;
     const funnelW = pt => 0.8 * BR.textWidth('M', pt);
     const rowOf = (it, pt) => {
@@ -632,7 +672,7 @@
     return build('top', ranked.slice(0, k), least);
   }
 
-  // ── Copied from brandedmaps.js (lines 2746 to 2768): the WA inset, the positives in their colors ──
+  // ── Copied from brandedmaps.js: the WA inset, the positives in their colors ──
   function inset(counties, marks, at) {
     const BR = B();
     const I = BM().INSET;
@@ -664,7 +704,7 @@
     })));
   }
 
-  // The map's box (brandedmaps.js proximityExtent, lines 2426 to 2457): the zones' box and every positive drawn,
+  // The map's box (brandedmaps.js proximityExtent): the zones' box and every positive drawn,
   // widened 10% on each side, at least 0.15 degrees each way.
   function extentOf(features, points) {
     const b = { west: Infinity, east: -Infinity, south: Infinity, north: -Infinity };
@@ -695,7 +735,7 @@
     return e;
   }
 
-  // ── Copied from brandedmaps.js (lines 1764 to 1828, v2.3): the Streets background ──
+  // ── Copied from brandedmaps.js, v2.3: the Streets background ──
   // geo/streets-wa.js (build/derive_streets.R, from CVI's own files). Every layer is cut to the focus counties, in
   // CVI's order, colors and widths: urban areas, lakes, wide rivers, the coast (a faint halo under a dashed line),
   // secondary then primary roads; over the county names, place names (the largest first, kept apart, at most 22 for
@@ -762,7 +802,7 @@
         width: 2 * (n.kind === 'place' ? 0.28 : 0.25) * pt } }) }));
   }
 
-  // The street names kept (2.4): every place name (streetsNames kept them apart), and a river's name only inside the
+  // The street names kept: every place name (streetsNames kept them apart), and a river's name only inside the
   // map and clear of the place names and of every box in kept (the other names and the marks), which it then joins.
   function clearRiverNames(found, kept, area) {
     const BR = B(), pt = BR.textPt(2.5);
@@ -795,6 +835,11 @@
     const streets = input.background === 'vector:streets' && input.streets ? input.streets : null;
     // The names picked under "Name markers in PNG"; the positives' alone when none were given.
     const named = new Set(input.nameLayers || ['positives']);
+    // The shaded counties; with the exact locations off (hide), the page gives nothing that places a premises, and
+    // the picture says what is shaded in place of the zones, counts the premises and counties, lists the counties in
+    // the panel, and has no inset map.
+    const shade = input.shade || null, hide = !!shade && shade.locations === false;
+    const shadeWord = shade && shade.withClosed ? 'premises (active and closed)' : 'active premises';
 
     // Strings.
     const pageTitle = title(type, input.title);
@@ -805,12 +850,12 @@
     const ringsText = rings.map(r => { const b = bothUnits(r.distance, unit); return r.label + ' ' + b.shown + ' (' + b.other + ')'; }).join(', ');
     const zonesText = 'Zones: ' + (show === 'zones' ? input.zoneName || 'from a zone file'
       : show === 'both' ? ringsText + '; ' + (input.zoneName || 'a zone file') : ringsText);
-    // With a kind of animal left out (2.7), the line starts "Positives: cattle only · ". When the left text is longer
+    // With a kind of animal left out, the line starts "Positives: cattle only · ". When the left text is longer
     // than the room the right text leaves (9 points apart), the rings are said short first, as the fold's summary says
     // them ("3 and 10 km rings"; the key keeps both units), then it is cut with "…", so the two never run together.
-    const meta = { left: (input.animalsOnly ? input.animalsOnly + ' · ' : '') + zonesText, right: (win.end ? 'As of ' + R.dayLabel(win.end) + ' · ' : '') + BR.updated(input.date) };
+    const meta = { left: (input.animalsOnly ? input.animalsOnly + ' · ' : '') + (hide ? 'Counties shaded by their ' + shadeWord : zonesText), right: (win.end ? 'As of ' + R.dayLabel(win.end) + ' · ' : '') + BR.updated(input.date) };
     const metaRoom = BR.px(L.mapW - 0.005) - BR.px(0.01) - BR.textWidth(meta.right, 9) - 9;
-    if (show !== 'zones' && rings.length && BR.textWidth(meta.left, 9) > metaRoom) {
+    if (!hide && show !== 'zones' && rings.length && BR.textWidth(meta.left, 9) > metaRoom) {
       const n = rings.map(r => String(Number(Number(r.distance).toFixed(2))));
       const ringsShort = (n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]) + ' ' + E().UNITS[unit].label + ' rings';
       meta.left = meta.left.replace(ringsText, ringsShort);
@@ -836,8 +881,11 @@
     }
     const facTotal = result ? result.total : 0;
     // The layers are listed in the key, so no box counts them.
-    // Between dates (2.5): a "Detected" box first, as on the page.
-    const boxes = (win.view === 'range' ? [{ label: 'Detected', value: S().comma(input.detected || 0), color: CRIMSON }] : [])
+    // Between dates: a "Detected" box first, as on the page.
+    const shadeTotal = shade ? shade.rows.reduce((t, r) => t + r.n, 0) : 0;
+    const boxes = hide ? [{ label: shade.withClosed ? 'Premises' : 'Active premises', value: S().comma(shadeTotal), color: TEAL },
+      { label: shade.withClosed ? 'Counties with a premises' : 'Counties with an active premises', value: S().comma(shade.rows.length), color: BLUE }]
+      : (win.view === 'range' ? [{ label: 'Detected', value: S().comma(input.detected || 0), color: CRIMSON }] : [])
       .concat([{ label: 'Active positives', value: S().comma(input.current || 0), color: TEAL },
         { label: 'Sites inside', value: S().comma(facTotal), color: BLUE }]).concat(input.cvi
       ? [{ label: 'CVIs in or out', value: S().comma(input.cvi.cvis), color: GOLD }, { label: 'Animals moved',
@@ -858,22 +906,25 @@
       : days + (days === 1 ? ' day' : ' days') + ' since last positive');
     // A row's sites inside of one layer.
     const ofLayer = (id, key) => (insideBy.has(id) ? [...insideBy.get(id)].filter(k => k.split('\r')[0] === key).length : 0);
-    // A zone's area in place of the county (2.6), as the list and the hover say it; in Both (3b) each row by its kind;
-    // its sites inside by layer (2.7), the layers with none left out.
-    const rowsIn = sites.map(s => ({ name: s.name, count: insideBy.has(s.id) ? insideBy.get(s.id).size : 0,
+    // A zone's area in place of the county, as the list and the hover say it; in Both (3b) each row by its kind;
+    // its sites inside by layer, the layers with none left out.
+    const rowsIn = hide ? shade.rows.map(r => ({ name: r.county, count: r.n, county: null, zone: false, days: null, layers: [] })) : sites.map(s => ({ name: s.name, count: insideBy.has(s.id) ? insideBy.get(s.id).size : 0,
       county: s.zone ? (s.areaM2 ? E().areaText(s.areaM2) : null) : BM().siteCounty(s, input.counties),
       zone: !!s.zone, days: daysText(daysOf.get(s.id)),
       layers: facLayers.map(l => ({ key: l.key, color: l.color, shape: l.shape, n: ofLayer(s.id, l.key) })).filter(x => x.n) }));
-    // A site under two rows counts under each (2.7, as the "Zones" list), and a note under the panel says so ("each
+    // A site under two rows counts under each (as the "Zones" list), and a note under the panel says so ("each
     // row" with Both or an added point among the rows).
     const rowsOfSite = new Map();
     insideBy.forEach(set => set.forEach(k => rowsOfSite.set(k, (rowsOfSite.get(k) || 0) + 1)));
     const panelNote = [...rowsOfSite.values()].some(v => v > 1)
       ? 'A shared site counts under each ' + (show === 'both' || (input.added || []).length ? 'row' : show === 'zones' ? 'zone' : 'positive') : null;
     // The footer: how many of the rows have a site inside (the sites inside are in a box, the layers in the key).
-    const footer = [[({ zones: 'Zones', both: 'Positives and zones' }[show] || 'Positives') + ' with a site inside',
+    const footer = hide ? [] : [[({ zones: 'Zones', both: 'Positives and zones' }[show] || 'Positives') + ' with a site inside',
       S().comma(rowsIn.filter(r => r.count > 0).length) + ' of ' + S().comma(rowsIn.length)]];
-    const panelOf = h => panelRows(rowsIn, BR.px(L.gutterW), { zones: 'zone', both: 'row' }[show] || 'positive', footer.length, h, panelNote);
+    const panelOf = h => panelRows(rowsIn, BR.px(L.gutterW), hide ? 'county' : { zones: 'zone', both: 'row' }[show] || 'positive', footer.length, h, panelNote,
+      hide ? 'by premises' : 'by sites inside');
+    const panelHeads = hide ? { title: 'COUNTIES', column: 'County', key: shade.withClosed ? 'Premises' : 'Active premises' }
+      : { title: 'POSITIVES', column: 'Positive', key: 'Sites inside' };
 
     // The key.
     const statuses = [];
@@ -882,7 +933,7 @@
     });
     const pastColors = [...new Set(positives.filter(p => p.past).map(p => p.color))].slice(0, 1);
     const pastSites = input.pastSites || [];
-    // The CVI premises (Premise Lookup's matched endpoints, brandedmaps.js lines 2862 to 2868): each matched row's
+    // The CVI premises (Premise Lookup's matched endpoints, as brandedmaps.js draws them): each matched row's
     // origin or destination that fell in a zone, with usable coordinates, each spot once.
     const ends = (flag, side) => {
       const seen = new Set();
@@ -897,6 +948,7 @@
       zoneKinds: { file: sites.filter(s => s.zone && s.source !== 'drawn').length, drawn: sites.filter(s => s.zone && s.source === 'drawn').length }, pastRings: pastSites.length > 0, animals: input.animals || [],
       cvi: input.cvi ? { years: input.cvi.years || null, origins: cviOrigins.length, dests: cviDests.length,
         end: input.cvi.end || 'either' } : null,
+      lines: [...new Set((input.lines || []).map(l => l.kind))], shade,
       facilities: facLayers.map(l => ({ label: l.label, color: l.color, shape: l.shape, filtered: l.filtered,
         n: l.points.length })) });
 
@@ -936,6 +988,14 @@
           BR.num(BR.linePt(0.5)) + '" stroke-linejoin="round"/>');
       }
     }
+    // The shaded counties over the land, under everything else.
+    if (shade) {
+      const by = new Map(shade.rows.map(r => [r.county, r]));
+      for (const c of counties.filter(f => by.has(f.properties.name))) {
+        mapParts.push('<path d="' + BR.pathData(c.geometry, P) + '" fill="' + BR.esc(by.get(c.properties.name).color) + '" fill-opacity="' +
+          SHADE_OPACITY + '" stroke="#7a7a7a" stroke-width="' + BR.num(BR.linePt(0.4)) + '" stroke-linejoin="round"/>');
+      }
+    }
     // The past rings first (under the current ones), gray and dashed; then the zones, outer rings first so an inner
     // ring's outline is on top.
     for (const r of pastParts.slice().sort((a, b) => b.km - a.km)) {
@@ -956,6 +1016,29 @@
     for (const l of facilities) {
       for (const q of l.points) mapParts.push(BR.circle(q.x, q.y, 3.0, 0.5, l.color, 1, '#ffffff', l.shape));
     }
+    // The movement lines over the sites, under the CVI premises: leaving and arriving between the same places side by
+    // side (offset to either side, as the live map's line-offset); a movement within one county a ring at its point.
+    // Another state's end off the map: its label where its lines leave the map (one per state, its CVIs added).
+    const edges = new Map(), IN = 4;
+    const box = { x0: mapPanel.left + IN, x1: mapPanel.left + mapPanel.width - IN, y0: mapPanel.top + IN, y1: mapPanel.top + mapPanel.height - IN };
+    for (const l of input.lines || []) {
+      const color = LINE_COLORS[l.kind] || PAST, w = BR.linePt(LINE_SCALE * lineWidth(l.animals));
+      const [x1, y1] = P(l.from[0], l.from[1]);
+      if (l.within) { mapParts.push('<g opacity="0.8">' + BR.circle(x1, y1, 4.0, LINE_SCALE * lineWidth(l.animals), '#ffffff', 0, color) + '</g>'); continue; }
+      const [x2, y2] = P(l.to[0], l.to[1]), len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const off = l.kind === 'between' ? 0 : (l.kind === 'leaving' ? 1 : -1) * (w / 2 + BR.linePt(0.15));
+      const nx = -(y2 - y1) / len * off, ny = (x2 - x1) / len * off;
+      mapParts.push('<line x1="' + BR.num(x1 + nx) + '" y1="' + BR.num(y1 + ny) + '" x2="' + BR.num(x2 + nx) + '" y2="' + BR.num(y2 + ny) +
+        '" stroke="' + BR.esc(color) + '" stroke-width="' + BR.num(w) + '" stroke-opacity="0.6" stroke-linecap="round"/>');
+      if (!l.outside || (x2 >= box.x0 && x2 <= box.x1 && y2 >= box.y0 && y2 <= box.y1)) continue;
+      let t = 1;
+      const dx = x2 - x1, dy = y2 - y1;
+      [[-dx, x1 - box.x0], [dx, box.x1 - x1], [-dy, y1 - box.y0], [dy, box.y1 - y1]].forEach(([pp, q]) => { if (pp > 0) t = Math.min(t, q / pp); });
+      if (t <= 0) continue;
+      const e = edges.get(l.farName) || { x: 0, y: 0, n: 0, cvis: 0 };
+      e.x += x1 + t * dx; e.y += y1 + t * dy; e.n++; e.cvis += l.cvis;
+      edges.set(l.farName, e);
+    }
     // The CVI premises over the sites inside, hollow so they are not taken for a layer's sites.
     const cviPoints = cviOrigins.map(q => Object.assign({ color: CVI_ORIGIN, end: 'origin' }, q))
       .concat(cviDests.map(q => Object.assign({ color: CVI_DEST, end: 'destination' }, q))).map(q => {
@@ -973,7 +1056,7 @@
       .forEach(m => mapParts.push(positiveMarks(m.x, m.y, 6.0, 1.0, m.color, m.past, m.shapes)));
 
     // Names: the positives' beside their marks (when picked), clear of the other marks (CVI: bold, 3.4, #222222 on a
-    // white halo); then each picked layer's sites inside, as CVI's facility names (brandedmaps.js lines 3055 to 3065:
+    // white halo); then each picked layer's sites inside, as CVI's facility names (as brandedmaps.js draws them:
     // labels.js, the layer's darker color), clear of the marks and the positives' names; under Streets the place and
     // river names where they meet no other name (CVI's order: those first, the positives' on top).
     const LB = root.WSDA.labels;
@@ -1029,8 +1112,21 @@
       const pick = scored.find(c => c.covers === 0) || scored.slice().sort((a, b) => a.covers - b.covers)[0];
       Object.assign(insetAt, pick, { scores: scored.map(c => ({ corner: c.corner, covers: c.covers })) });
     }
-    const insetParts = inset(counties, marksIn, insetAt);
+    const insetParts = hide ? { parts: '', marks: [] } : inset(counties, marksIn, insetAt);
     const insetAtBox = BM().insetBox(insetAt);
+    // The other states' labels at the map's edge, on top, each in a white box, kept inside the map, above the
+    // sensitive-data and source lines and off the inset.
+    const edgePt = BR.textPt(2.8), edgeBoxes = [], edgeBottom = Math.min(box.y1, BR.py(0.05));
+    for (const [name, e] of edges) {
+      const label = name + ' (' + e.cvis + ' CVI' + (e.cvis === 1 ? '' : 's') + ')', tw = BR.textWidth(label, edgePt, true), th = edgePt * 1.5, pad = edgePt * 0.4;
+      let x = Math.max(box.x0, Math.min(box.x1 - tw - 2 * pad, e.x / e.n - tw / 2 - pad)), y = Math.max(box.y0, Math.min(edgeBottom - th, e.y / e.n - th / 2));
+      if (x < insetAtBox.x1 && insetAtBox.x0 < x + tw + 2 * pad && y < insetAtBox.y1 && insetAtBox.y0 < y + th) {
+        x = insetAtBox.x0 > box.x0 + tw + 2 * pad ? insetAtBox.x0 - tw - 2 * pad - 4 : insetAtBox.x1 + 4;
+      }
+      for (let i = 0; i < 6 && edgeBoxes.some(b => x < b.x + b.w && b.x < x + tw + 2 * pad && y < b.y + b.h && b.y < y + th); i++) y = Math.max(box.y0, y - th - 2);
+      edgeBoxes.push({ x, y, w: tw + 2 * pad, h: th });
+      mapParts.push(BR.rect(x, y, tw + 2 * pad, th, '#ffffff', '#555555', BR.linePt(0.3)) + BR.text(label, x + pad, y + th / 2, { pt: edgePt, color: '#222222', bold: true }));
+    }
     // The scale bar under the key, from the page's own projection (km above, miles below).
     const midLat = (extent.south + extent.north) / 2;
     const panelLonDeg = (mapPanel.width / fit.scale) * 180 / Math.PI;
@@ -1047,7 +1143,7 @@
     const need = panelOf();
     const keyRoom = Math.max(shared - PANEL_H, shared - Math.max(need.needAt(PANEL_FLOOR_SCL), need.least()));
     let key = keyColumn(items, lgY, 0, keyRoom);
-    // 2.7: when that leaves layers out of the key and the panel draws the layers' marks, the key takes
+    // when that leaves layers out of the key and the panel draws the layers' marks, the key takes
     // more room, down to the panel's least (its bands and one row at the smallest size), so each mark has its row in
     // the key; the panel then lists fewer rows. It takes the least room that names every layer (to a thousandth of the
     // page, its text smaller first as keyColumn draws it), so the panel keeps as many rows as it can.
@@ -1063,6 +1159,20 @@
         key = keyAt(hi);
       } else if (keyAt(most).shown.length > key.shown.length) key = keyAt(most);
     }
+    // With the shaded counties' steps in the key, it takes from the panel the room it needs to be drawn whole (the
+    // least that fits, to a thousandth of the page), down to the panel's least; the panel then lists fewer rows.
+    if (shade && !key.fits) {
+      const top = shared - need.least(), roomAt = h => keyColumn(items, lgY, 0, h);
+      if (roomAt(top).fits) {
+        let low = keyRoom, high = top;
+        while (high - low > 0.001) {
+          const mid = (low + high) / 2;
+          if (roomAt(mid).fits) high = mid;
+          else low = mid;
+        }
+        key = roomAt(high);
+      } else key = roomAt(top);
+    }
     const panelH = Math.min(PANEL_H, shared - key.height);
     const panelY = panelBottom - panelH;
     const panel = panelOf(panelH);
@@ -1075,7 +1185,7 @@
     const panelBox = BR.panel(L.gutterX, panelY, L.gutterW, panelH, 0);
 
     const source = (input.cvi ? SOURCE_CVI : SOURCE) + (streets ? ' · ' + STREETS_CREDIT : '');
-    const sensitive = BR.text(SENSITIVE, BR.px(0.005), BR.py(0.026), { pt: 6.5, italic: true,
+    const sensitive = BR.text(hide ? 'Exact locations are not shown: each county is shaded by its number of ' + shadeWord + '.' : SENSITIVE, BR.px(0.005), BR.py(0.026), { pt: 6.5, italic: true,
       color: style.darkerGrays ? '#555555' : '#777777', halo: { color: '#ffffff', opacity: 0.78, width: 2 } });
     const valueRow = valueBoxes(boxes, period);
     const parts = [
@@ -1084,7 +1194,7 @@
       BR.metaRow(meta.left, meta.right, style),
       periodRow(period),
       valueRow.parts,
-      panelParts(panelBox, panel, 'Sites inside', footer),
+      panelParts(panelBox, panel, panelHeads.key, footer, panelHeads),
       key.parts,
       insetParts.parts,
       scale ? BR.scaleBar(scale, L.gutterX, 0.045, L.gutterW, SB_H) : '',
@@ -1094,11 +1204,13 @@
     ];
     const model = {
       view: 'emergency', type: type.id, title: pageTitle, titleSize: BR.titleSize(pageTitle), meta,
-      stats: { left: [period], right: [] }, boxes, panel, panelY, panelH, panelKey: 'Sites inside', footer, keyItems: items,
+      stats: { left: [period], right: [] }, boxes, panel, panelY, panelH, panelKey: panelHeads.key, panelTitle: panelHeads.title, footer, keyItems: items,
+      shaded: shade ? shade.rows.map(r => r.county + ' ' + r.n) : [], hidden: hide,
       boxLayout: valueRow.boxes,
       keyY: lgY, keyHeight: key.height, keyRows: key.rows, keyFits: key.fits, keyMode: key.mode,
       keySqueeze: key.squeeze === undefined ? 1 : key.squeeze, keyShown: key.shown || null, keyTextScale: key.textScale || 1, unit,
       cviPremises: cviPoints.map(q => ({ end: q.end, lat: q.lat, lon: q.lon, x: q.x, y: q.y })),
+      movementLines: (input.lines || []).length, edgeLabels: [...edges].map(([name, e]) => name + ' (' + e.cvis + ')'),
       extent, corrected, scale, mapKm, mapPanel: { left: mapPanel.left, top: mapPanel.top, width: mapPanel.width,
         height: mapPanel.height },
       positives: marks.map(m => ({ name: m.name, x: m.x, y: m.y, lon: m.lon, lat: m.lat, color: m.color, past: m.past,
@@ -1110,7 +1222,7 @@
       pastRings: pastParts.map(r => ({ km: r.km, site: r.site, color: r.color })),
       facilities: facilities.map(l => ({ key: l.key, label: l.label, color: l.color, shape: l.shape,
         points: l.points.map(q => ({ name: q.name, lon: q.lon, lat: q.lat, x: q.x, y: q.y })) })),
-      insetPositives: insetParts.marks.length, inset: { corner: insetAt.corner, covers: insetAt.covers, box: insetAtBox,
+      insetPositives: insetParts.marks.length, insetShown: !!insetParts.parts, inset: { corner: insetAt.corner, covers: insetAt.covers, box: insetAtBox,
         scores: insetAt.scores || null },
       background: bg || streets ? input.background : 'standard', underlay: BM().underlayOf(input, mapPanel, fit, [panelFeature], 10),
       basemap: bg ? bg.attribution : null, theme: bg ? bg.theme : 'standard',

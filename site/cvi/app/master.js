@@ -47,7 +47,7 @@
     const missing = REQUIRED.filter(c => header.indexOf(c) < 0);
     if (missing.length) {
       // Plain words in place of CVI's "Re-run Steps 3-5 on this data first", a step of CVI's own R pipeline that
-      // users of these pages do not have (docs/DELIBERATE_DIFFERENCES.md).
+      // users of these pages do not have.
       return { ok: false, error: 'Master CSV missing ' + (missing.length === 1 ? 'the column ' : 'the columns ') +
         missing.join(', ') + '. Ask for a CVI master table with all ' + REQUIRED.length + ' required columns ' +
         '(listed under "What data does this need?" on the landing page).' };

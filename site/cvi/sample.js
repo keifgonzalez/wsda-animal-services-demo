@@ -3,10 +3,10 @@
  * column names follow CVI's files. Nothing here is real data, and no data file is stored in the site: the files are
  * generated from code.
  *
- * One generator for the site and the tests: tests/synthetic/make_cvi_master_fixtures.js writes
- * tests/synthetic/cvi_master_wa39.csv with masterWa39(), and tests/synthetic/make_bundles.js builds its tiers with
+ * One generator for the site and WSDA's tests: the tests write their made-up WA master table with masterWa39(), and
+ * build their bundle tiers with
  * fullMaster(), facilityCsv(), MANIFEST and bundleJson(), so the downloaded files are byte-identical to the Full
- * tier's (checked by the F1 unit and browser tests). Deterministic: no clock, no Math.random.
+ * tier's (checked by the unit and browser tests). Deterministic: no clock, no Math.random.
  *
  * masterWa39(labels) -> CSV text, 1,500 rows. labels: the county label points of geo/wa-counties.js
  *   (CVIWA_GEO.labels); the anchors are those points rounded to 4 decimals.
@@ -18,7 +18,7 @@
 (function (root) {
   'use strict';
 
-  // ---- WA master table (moved from tests/synthetic/make_cvi_master_fixtures.js) ------------------------------------
+  // ---- WA master table --------------------------------------------------------------------------------------------
   const SPECIES = [['Cattle', ['Beef cattle', 'Dairy cattle', 'Beef cattle, cow-calf']], ['Swine', ['Swine', 'Feeder pigs']],
     ['Equids', ['Horses', 'Mules']], ['Poultry', ['Chickens', 'Turkeys', 'Ducks']], ['Small Ruminants', ['Sheep', 'Goats']], ['Other', ['Llama', 'Alpaca']]];
   const STATES = [['ID', 44.3509, -114.6130], ['OR', 43.9336, -120.5583], ['CA', 37.1661, -119.4494],
@@ -95,7 +95,7 @@
     return lines.join('\n') + '\n';
   }
 
-  // ---- Full tier (moved from tests/synthetic/make_bundles.js) ---------------------------------------------------------
+  // ---- Full tier ----------------------------------------------------------------------------------------------------
   /** Splits CSV text into records of raw cells (quotes kept as written), so columns can be dropped or added without
    * changing any other byte. Line breaks inside quotes stay inside their cell. */
   function rawRecords(text) {

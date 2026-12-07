@@ -1,16 +1,16 @@
 /* Sample bundle download: a minimal ZIP writer and the download itself. The archive is "stored" (not
  * compressed): browsers do not promise the same compressed bytes, so storing removes that difference. The download is
- * measured byte-identical in Chrome and in Node (both V8), where tests/synthetic/make_bundles.js writes the same archive
+ * measured byte-identical in Chrome and in Node (both V8), where WSDA's tests write the same archive
  * for the tests to compare; other engines are expected to match (see cvi/sample.js on Math.exp); Safari did, others
  * are not yet compared.
  * Entries are marked UTF-8 and written as by MS-DOS tools (no Unix permissions), so Windows Explorer, macOS Archive
  * Utility and unzip extract ordinary readable files. Fixed date 2026-09-15 12:00 (no clock), as in the test bundles,
- * unless a date is given (the CVI page's exports, S7: the export's local date and time).
+ * unless a date is given (the CVI page's exports: the export's local date and time).
  * Needs zip.js (crc32). Nothing leaves the browser: the download is a local blob: link.
  *
  * zip([{ name, data?: Uint8Array | string, dir?: true }], date?) -> Uint8Array   strings are written as UTF-8
  * download(fileName, bytes) -> void                                             saves through the browser's download
- * allDashboards(labels) -> { fileName, folder, bundleJson, entries }   the all-in-one sample (AB):
+ * allDashboards(labels) -> { fileName, folder, bundleJson, entries }   the all-in-one sample:
  *   the Full tier's master in cvi/ and its facility layers, manifest and extra layers in facilities/, each file
  *   byte-identical to the Full tier's (site/cvi/sample.js), with a bundle.json listing both dashboards and a
  *   display-only release. Needs site/cvi/sample.js; labels as for its fullTier(). */

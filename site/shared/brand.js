@@ -1,9 +1,9 @@
-/* WSDA brand values for the branded map exports (S9) and the banner's logo. Colors from the WSDA brand
+/* WSDA brand values for the branded map exports and the banner's logo. Colors from the WSDA brand
  * guide ("Brand Guidelines", AGR Publication No. 140-608, pages 7 and 8), with the gray and gold CVI's branded PNG
  * renderer uses (CVI shiny/R/static_map_renderer.R, lines 24 to 27). The logo is CVI's own file
  * shiny/www/img/wsda_logo.png (1760 x 724, symbol only), copied byte for byte as base64 because the page's Content
- * Security Policy allows pictures only as data: or blob: addresses; tests/node/run_s9_unit_tests.js checks its
- * SHA-256 against CVI's file. Brand use approved (2026-10-07). See site/PROVENANCE.md. */
+ * Security Policy allows pictures only as data: or blob: addresses; WSDA's unit tests check its SHA-256 against
+ * CVI's file. Brand use is approved. See site/PROVENANCE.md. */
 (function (root) {
   'use strict';
   const COLORS = {

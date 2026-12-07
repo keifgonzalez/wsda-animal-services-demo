@@ -1,4 +1,4 @@
-/* Optional bundle.json (F1; several dashboards and release fields: AB). A bundle may describe itself in a small
+/* Optional bundle.json. A bundle may describe itself in a small
  * JSON file named bundle.json:
  *   { "profiles": ["cvi", "infrastructure"], "label": "Partner – county totals only", "prepared": "2026-09-15",
  *     "coverage": { "from": "2024-01-01", "to": "2025-12-31" }, "files": { "feedlots": "feedlots_2025.csv" },

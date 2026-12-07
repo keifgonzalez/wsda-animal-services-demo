@@ -1,5 +1,5 @@
 /* Emergency Response rules: pure (no page work), on plain lists, so the unit suite and the R reference
- * (tests/oracle/em_oracle.R) check them directly. Distances and "inside" are the shared engine's (shared/proximity.js:
+ * (an R script in WSDA's tests) check them directly. Distances and "inside" are the shared engine's (shared/proximity.js:
  * CVI's distance rule on a sphere of 6,378,137 m, the edge counting as inside, a point inside a zone polygon at 0 km).
  *
  * Positives:
@@ -25,7 +25,9 @@
  *     dropped: the rows without a usable latitude and longitude ("not mapped"): each with the same fields as a
  *       positive (index, lat and lon null; named by its ID, else "Line 9 (County)") and a reason: "no coordinates",
  *       "no latitude", "no longitude", "latitude and longitude look swapped" (unusable as written, in Washington the
- *       other way round; never swapped by the page) or "coordinates not readable".
+ *       other way round; never swapped by the page) or "coordinates not readable"; also a typing slip,
+ *       as the zones tool: "a coordinate of 0 (a blank filled with zero?)" or "a minus sign missing or extra (122.3
+ *       for -122.3?)" (coordinateSlip).
  *     columns: the column found for each of lat, lon, id, status, closed, closedDate, quarantine, quarantineStatus, flockType,
  *       inventory, detected (the first found), county, disease, species (or null), and shown (a list).
  *     badDates, badCloseDates, badReleaseDates: rows whose detection date, closed date or quarantine release date
@@ -66,8 +68,9 @@
  *     "Week of Oct 4, 2026"), or calendar months ("Month of Oct 2026") when the window holds more than 26 weeks;
  *     each step ends on its Saturday or the month's last day, the last on the window's end. Worked out with
  *     Date.UTC, never local time. weekOf(date) -> its Sunday; dayLabel(date) -> "Oct 4, 2026".
- *   overTime(read, win, steps) -> { by, columns: [{ start, end, label, current, past, outside, kinds }], notMapped,
- *     undated }: the chart's counts, one column per step of the file's play (steps), the mapped dated positives by the
+ *   overTime(read, win, steps, counties) -> { by, columns: [{ start, end, label, current, past, outside, kinds }], notMapped,
+ *     undated, notWashington }: the chart's counts (Washington's positives only when the county shapes are given;
+ *     notWashington, those outside Washington, for the note), one column per step of the file's play (steps), the mapped dated positives by the
  *     step they were detected in: current or past on the window's end date, or outside the window. kinds: the same
  *     positives inside the window, active and closed together, by chartKindOf ({ birds: 2, several: 1 }), for the
  *     Overview's "Columns by: Animal".
@@ -121,7 +124,7 @@
  *     '1 positive names two kinds: "Cattle, Chicken" (400 animals, counted in neither kind)', or null.
  *     blankOtherOf(type, p) -> the flock type or Production Type naming another animal ("Commercial Dairy") of a
  *       positive with no species, or null; blankOtherLine(type, list) -> '1 positive with no species, its type another
- *       animal: "Commercial Dairy" (counted as birds; fill in Species)', or null (2.9.1).
+ *       animal: "Commercial Dairy" (counted as birds; fill in Species)', or null.
  *   notMappedLine(dropped) -> "2 not mapped: no coordinates", or null.
  *   details(read, p) -> [[column, value]] shown in the hover and positives.csv: the flock type, the shown columns,
  *     the inventory as written and "Flock size".
@@ -193,6 +196,91 @@
  *     endpoint: 'either', 'origin' or 'dest'), label (the tab's choice), words (the tab's line: "left from inside the
  *     zones") }]; cviEndOf(key) -> its entry, Either for any other key.
  *
+ * The CVI premises that may be a positive (the By-positive tab). The page never decides that a CVI premises is a
+ * positive; a person ticks "This is the premises". Names and addresses read here are for the screen only:
+ *   knownPremises(master) -> { list, noCoords }: every distinct point among the master's Origin and Dest coordinates
+ *     (the exact numbers, as cviEnds groups them), in the file's order: [{ key ("lat,lon"), lat, lon, names, orgs,
+ *     addresses, cities (each written once per point, as first written; the same words in another case or spacing,
+ *     or an address agreeing by addressKey, are the same), out (the CVIs that left the point), in (the CVIs that
+ *     arrived) }]. A CVI is counted once however many rows name it (a within-state row's two copies). noCoords:
+ *     the row ends passed over for want of a usable point.
+ *   addressKey(v) -> an address cleaned up to compare: Premise Lookup's address cleanup (lookup.js normalizeAddress:
+ *     trimmed, one space, any case), periods and commas set aside, and common street words and their short forms
+ *     made one (Road and Rd, Street and St, Avenue and Ave, Highway and Hwy, North and N, and the like); null when blank.
+ *   possiblySame(p, known, km?, address?) -> the known premises within km (MATCH_KM, 250 m, when not given; the edge
+ *     counting as inside) of the positive's point, nearest first: [{ premises, km, addressMatches }]. addressMatches:
+ *     the positive's address (as written in its file) and one of the point's agree by addressKey; a clue only, never
+ *     needed for a match. None for a positive without a usable point.
+ *   premisesMovements(master, keys, filters?) -> the CVIs to and from the ticked points (knownPremises keys), with
+ *     the CVI tab's filters ({ year, quarter, species }: Years, Quarters, Species groups, as lookup.js query reads
+ *     them; the species picked under "Refine by species" through cviRows first): { left (an Origin at a ticked
+ *     point), arrived (a Dest at one), between (both ends at ticked points: likely one premises written two ways,
+ *     counted neither as left nor as arrived) }, each CVI once, as its first row in the file, by CVI number. Without a CVI column
+ *     the rows are numbered as Premise Lookup numbers them ("row_1").
+ *
+ * The movement lines (the tick "Draw movement lines", and the ticked premises' movements). Each CVI is drawn once,
+ * from its end in a zone (or at a ticked point) to its other end:
+ *   placeAnchors(master, labels?) -> { county: Map(countyKey -> [lon, lat]), state: Map(state name -> [lon, lat]) }:
+ *     a Washington county's point as the master gives it (County.Lat and County.Long, the first seen), else its label's
+ *     point (labels: [{ name, lat, lon }]); another state's point the mean of its distinct county points in the
+ *     master, else of its distinct end points.
+ *   zoneMoves(res, owners) -> the CVI query's matched movements, each CVI once (its first row; the animals of every
+ *     row of it added): [{ row, cvi, animals, owner, kind }]. kind 'leaving' when its Origin is in a zone, else
+ *     'arriving'; owner the key of the positive, added point or zone (owners: the query's sites' keys, in order)
+ *     whose zone holds that end, the nearest when more than one.
+ *   tickedMoves(master, ticks, filters?) -> the ticked points' movements (premisesMovements for each fold key's
+ *     ticked points, ticks a Map of fold key -> keys): [{ row, cvi, animals, owner (the fold key), kind ('leaving',
+ *     'arriving' or 'between') }], each CVI once, the first fold first.
+ *   joinMoves(zone, ticked) -> each CVI once: the zone's movements, a CVI between ticked points made 'between', then
+ *     the ticked movements not among them.
+ *   movementLines(moves, anchors, owners) -> { county: [line], positive: [line], unplaced: [cvi] }: the lines at the
+ *     state's view (one per county pair: from a positive's own county, or for a point or zone its end's county, to
+ *     the far county in Washington or the far state) and zoomed in (one per owner, from its point, to the same far
+ *     place). owners: Map(owner key -> { name, point: [lon, lat], county }). A line: { key, kind, from, to, within
+ *     (both ends at one point: a ring), nearName, farName, outside (the far end in another state), cvis (CVI
+ *     numbers, by number), animals, moves }; leaving, arriving and between apart. A far end with no place to draw
+ *     (no point, no county or state point) is in unplaced; its CVI is still in the CVI tab.
+ *
+ * The positive picker (above the result tabs; several positives and counties at once). The picked positives narrow
+ * the map, the result tabs and the Export (the zone sites are narrowed, and the tabs worked out again from them, so
+ * every row counts, never only the rows shown); the value boxes, the Overview and the Report still count the whole
+ * emergency:
+ *   pickLabel(p) -> "WA-2026-014 · Yakima · Nov 3": the name, county and detection day (each left out when blank).
+ *   pickChoices(list) -> { counties: [{ county, count, indexes, label ("Yakima (4)") }], the most positives first, then
+ *     by name (positives without a county under none), positives: [{ index, name, county, detected, label }] newest first (one without a date last; the same day by
+ *     name, numbers in order) }.
+ *   pickedSet(picks, list) -> the indexes of the picked positives: picks { positives (indexes), counties (names) };
+ *     a county picks every positive of the list whose own county it is (its zones, sites and CVIs across a county
+ *     line included); an index not in the list is not picked.
+ *   pickedSites(sites, picked, zoneNames?) -> the zone sites of the picked positives (ringSites' positive), and the
+ *     zone-file or drawn zones picked by name.
+ *   pickedLine(picks, list) -> the closed picker's words: "All positives" (nothing picked), one county alone
+ *     ("Yakima (4 positives)"), one positive (its pickLabel), else "3 positives picked" ("and 2 zones").
+ *   mergedRows(rows, sites) -> "Inside the zones" rows with one row per layer and facility, naming in positives
+ *     every picked positive (or zone) whose zones hold it, with the nearest row's distance and zone.
+ *
+ * The By-positive tab (one fold per listed positive, then per listed zone):
+ *   screenPremises(header, rows, type, positives) -> Map(index -> { name, address, city }): the positive's own
+ *     premises name, address and town from the type's screenOnly columns (HPAI: Premises, Address, City), read for
+ *     the screen only, never into readPositives' positives, a table, an export, a picture or the report.
+ *   foldHeader(p) -> "BP-006 · Whatcom · Cattle (Dairy) · detected Oct 3, 2026 · Active" (blank parts left out).
+ *   byPositiveFolds({ positives, zones, sites, rows, layers, cvi, cviOwners }) -> [{ key, positive | zone, name,
+ *     facilities, cvis, cviCount }]: each fold's "Inside the zones" rows (its own zone sites only; a facility once, at
+ *     its nearest distance to it; by layer in the tab's order, nearest first) and the CVI tab's rows touching its
+ *     zones (null without a CVI result), each with also: the other positives or zones holding it. Every tab row is in
+ *     the fold of each positive or zone whose zones hold it.
+ *   cviExportHeader(header) -> the CVI master's columns cvi_movements.csv may write: none whose name holds address,
+ *     location, street or premise (PRIVATE), and not Origin.Name, Origin.Org, Dest.Name or Dest.Org (CVI_SCREEN_ONLY,
+ *     the premises' names, shown on the screen only).
+ *   overlapping(p, list, widestKm) -> the other positives whose zones overlap p's (points no farther apart than twice
+ *     the widest ring), nearest first.
+ *
+ * Shaded counties (the map's "Premises per county"):
+ *   SHADE_STEPS, SHADE_COLORS: 1, 2 to 3, 4 to 7, 8 or more, in the Report's blues with a darker first step.
+ *   shadeStep(n) -> the step's index, -1 for none. countyShades(countyRows, withClosed) -> [{ county, n (active,
+ *     plus closed when withClosed), active, closed, step, color, words ("3 active", or "3 active, 1 closed") }] for
+ *     the Washington counties with any; the others stay plain, "Outside Washington" is never shaded.
+ *
  * Locations too coarse for zone results ("Left out"), checked on each point before the inside list is made:
  *   coarseReason(point) -> null, or why the point is left out: located only to a town (geo_source "google_city", the
  *     platform's rule) or not placed (geo_source "none", which CVI leaves out of its counts); a geocode_precision other than rooftop or street (trimmed and lowercased, as RAD's registry
@@ -253,6 +341,15 @@
  *     its case, spacing or a trailing "County"), else the name of the county shape holding the positive (counties: the
  *     map's county Features, site/geo/wa-counties.js), else the nearest within NEAR_KM (2 km), else "Outside
  *     Washington" (OUTSIDE_WA).
+ *   Washington or not: stateOf(v) reads a State as written (WA, Washington, or a place of
+ *     PLACES by code or name, any capitals; else not known); placeOf(p, counties) -> { washington, place,
+ *     unknownState, countyCheck, stateCheck }: by State when known, else County, else the point, else Washington's; isWashington(p, counties);
+ *     countyCounted(p, counties) (a Washington row's countyOf, a row outside "Outside Washington"); byPlace(rows,
+ *     counties) -> [[place, n]]; unknownStateLine(rows) -> '1 State not known (check it): "Wash."' or null;
+ *     countyCheckLine(rows, counties) -> '1 County not Washington's, with its map point in Washington (check it):
+ *     "Snohomosh"' or null; stateCheckLine(rows, counties) -> '1 State outside Washington, with its map point inside
+ *     Washington (check it): "WY"' or null (placeOf stateCheck: inside a county, not within NEAR_KM). Every
+ *     figure, box and count counts Washington's rows only; the map, the lists and the zones keep every row.
  *   countyRows(read, win, counties) -> [{ county, current, past, total, kinds (active and closed by chartKindOf),
  *     animals ([[word, n]], the current positives'), animalsText ("1.3M birds"), missing (current positives without a
  *     count) }], by current, then total, then name, "Outside Washington" last.
@@ -297,9 +394,15 @@
     lat: ['case lat', 'lat', 'latitude', 'y'],
     lon: ['case long', 'long', 'lon', 'lng', 'longitude', 'x'],
     county: ['county'],
-    species: ['species', 'species group']
+    species: ['species', 'species group'],
+    state: ['state', 'state or province', 'state/province', 'province']
   };
   const PRIVATE = /address|location|street|premise/i;
+  // The CVI master's premises names and organizations: shown on the screen only (the By-positive tab, the popup),
+  // never written to a file.
+  const CVI_SCREEN_ONLY = /^(origin|dest)\.(name|org)$/i;
+  // The master's columns cvi_movements.csv may write: none private, no premises name or organization.
+  const cviExportHeader = header => (header || []).filter(h => !PRIVATE.test(h) && !CVI_SCREEN_ONLY.test(String(h).trim()));
   const TOWN_LEVEL = /^google_city$/i, UNPLACED = /^none$/i;
 
   // R's round(x, 2): to the nearest hundredth of the number's exact value; an exact half goes to the even hundredth.
@@ -371,8 +474,12 @@
     for (const { r, line } of data) {
       const latText = cell(r, col.lat), lonText = cell(r, col.lon);
       const lat = P().number(latText), lon = P().number(lonText);
-      const mapped = P().usable(lat, lon);
-      const id = cell(r, col.id), county = cell(r, col.county);
+      // A typing slip in the coordinates is not mapped,
+      // and named with why, as the zones tool does (zone_rules.py read_table): a coordinate of exactly 0, or a
+      // point outside the box around Washington that falls in it with a minus sign put in or taken out.
+      const slip = coordinateSlip(lat, lon);
+      const mapped = P().usable(lat, lon) && !slip;
+      const id = cell(r, col.id), county = cell(r, col.county), state = cell(r, col.state);
       const statusText = cell(r, col.status);
       const status = col.status < 0 ? firstStatus : T().statusOf(type, statusText);
       const detectedText = detectedAt.map(i => cell(r, i)).find(v => v) || '', detected = dateOf(detectedText);
@@ -387,7 +494,7 @@
       // kinds ticked.
       const unreadDates = (detectedText && !detected ? 1 : 0) + (closedText && !closedDate ? 1 : 0) + (releaseText && !release ? 1 : 0);
       const inventoryText = cell(r, col.inventory), inventory = inventoryOf(inventoryText);
-      const p = { index: null, line, id: id || null, name: null, county: county || null, lat: null, lon: null,
+      const p = { index: null, line, id: id || null, name: null, county: county || null, state: state || null, lat: null, lon: null,
         status: status ? { label: status.label, color: status.color } : null,
         statusText: statusText || null, closed: col.closed >= 0 && T().isClosed(type, r[col.closed]),
         closedDate, quarantine: release, releaseAfterToday: !!(today && release && release > today),
@@ -401,7 +508,7 @@
           name: id || 'Positive ' + n + (county ? ' (' + county + ')' : '') }));
       } else {
         dropped.push(Object.assign(p, { name: id || 'Line ' + line + (county ? ' (' + county + ')' : ''),
-          reason: notMappedReason(latText, lonText, lat, lon) }));
+          reason: slip || notMappedReason(latText, lonText, lat, lon) }));
       }
     }
     const columns = {};
@@ -409,6 +516,19 @@
     columns.detected = detectedAt.length ? header[detectedAt[0]] : null;
     columns.shown = shownAt.map(i => header[i]);
     return { type, positives, dropped, columns, badDates, badCloseDates, badReleaseDates, badQuarantineStatus };
+  }
+
+  // A typing slip in a pair of coordinates (the zones tool's SIGN_SLIP and ZERO_POINT, word for word), or null:
+  // a coordinate of exactly 0 (a blank filled with zero?), or a usable point outside the box around Washington that
+  // falls in it with a minus sign put in or taken out (122.3 for -122.3). A real point in Oregon or Idaho is no slip.
+  const ZERO_POINT = 'a coordinate of 0 (a blank filled with zero?)';
+  const SIGN_SLIP = 'a minus sign missing or extra (122.3 for -122.3?)';
+  function coordinateSlip(lat, lon) {
+    if (lat === 0 || lon === 0) return ZERO_POINT;
+    if (lat === null || lon === null || !P().usable(lat, lon)) return null;
+    const inBox = (y, x) => y >= WA.south && y <= WA.north && x >= WA.west && x <= WA.east;
+    if (inBox(lat, lon)) return null;
+    return inBox(lat, -lon) || inBox(-lat, lon) || inBox(-lat, -lon) ? SIGN_SLIP : null;
   }
 
   // Why a row could not be mapped. A pair that is unusable as written but would fall in Washington the other way
@@ -432,7 +552,7 @@
   }
 
   // The flock size class, as the agency's HPAI update defines it: Small under 100, Medium 100 to 999, Large 1,000 or
-  // more (2.9: the update's "1,000+" read as 1,000 or more; 2.8 and before counted 1,000 as Medium); null without
+  // more (the update's "1,000+" is read as 1,000 or more); null without
   // an inventory.
   function sizeClass(n) {
     if (n === null || n === undefined) return null;
@@ -482,7 +602,7 @@
   }
 
   // Past on the end date: its closed date (the end of surveillance) on or before it. Without a readable closed date,
-  // a positive its closed column says closed is past from its quarantine release date (2.5: the agency's table often
+  // a positive its closed column says closed is past from its quarantine release date (the agency's table often
   // has the release date but not the closed date, so a day before the release shows it active, as it was); with
   // neither date, on any date. A release date after today (a planned date, or a typing slip) is not when it closed,
   // so it counts as neither. With no end date, any closed date makes it past.
@@ -498,7 +618,7 @@
   // A past positive's quarantine on the end date. A readable release date decides (it is exact for any end date);
   // without one, the quarantine status (it describes today, whatever the end date); with neither, not known when the
   // file has a status column, or still under quarantine when it has only the release date column (the rule before
-  // the status column). The agency's release dates are often filled in late, hence the status column (2.4).
+  // the status column). The agency's release dates are often filled in late, hence the status column.
   function quarantineOf(read, p, end) {
     if ((!read.columns.quarantine && !read.columns.quarantineStatus) || !isPast(p, end)) return null;
     if (p.quarantine) return end && p.quarantine > end ? 'under' : 'released';
@@ -529,7 +649,7 @@
   }
 
   // A positive's group on the end date: "Active", "Closed", or "Not mapped" for a row without usable coordinates (the
-  // words since 2.5; the lists keep their names, current and past).
+  // words; the lists keep their names, current and past).
   const groupOf = (p, end) => (p.index === null ? 'Not mapped' : isPast(p, end) ? 'Closed' : 'Active');
 
   // Dates: YYYY-MM-DD in and out, worked out in UTC (never the computer's own time zone).
@@ -577,11 +697,14 @@
   // Each column counts its current and past positives on the window's end date (detected inside the window) and those
   // outside the window (detected before its start or after its end). The rows not mapped and the positives without a
   // date are not counted; their numbers are given for the note under the chart.
-  function overTime(read, win, steps) {
+  function overTime(read, win, steps, counties) {
     const end = win ? win.end : null;
     const columns = (steps ? steps.steps : []).map(s => ({ start: s.start, end: s.end, label: s.label,
       current: 0, past: 0, outside: 0, kinds: {} }));
-    const positives = read ? read.positives : [];
+    // Washington's positives only, as every figure; those outside Washington counted apart
+    // for the chart's note. Without the county shapes every positive counts.
+    const all = read ? read.positives : [];
+    const positives = counties ? all.filter(p => isWashington(p, counties)) : all;
     for (const p of positives) {
       if (!p.detected) continue;
       const c = columns.find(x => p.detected >= x.start && p.detected <= x.end);
@@ -593,10 +716,10 @@
       c.kinds[k] = (c.kinds[k] || 0) + 1;
     }
     return { by: steps ? steps.by : null, columns, notMapped: read ? read.dropped.length : 0,
-      undated: positives.filter(p => !p.detected).length };
+      undated: positives.filter(p => !p.detected).length, notWashington: all.length - positives.length };
   }
 
-  // ---- The two views (2.5) -------------------------------------------------------------------------------------
+  // ---- The two views -------------------------------------------------------------------------------------
 
   // A view is a window with its kind, so every rule here that takes a window takes a view unchanged:
   //   "On a day", { view: 'day', start, end }: end is the day, and start is held at the file's first detection, so
@@ -669,7 +792,7 @@
     return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  // ---- The kinds of animal (2.8, option E) --------------------------------------------------------------------
+  // ---- The kinds of animal (option E) --------------------------------------------------------------------
 
   // A positive's kinds: every kind with one of its words in the species, in the type's order, so
   // "Cattle, Chicken" is both birds and cattle (mixed). A word does not count where a longer word of another kind
@@ -680,14 +803,14 @@
   // mixed, "animals", "animal"), unlisted }.
   // Written in the species column when it is not known yet: read as no species (the first kind). Compared as a whole
   // with every character but letters and digits taken out, so "N/A", "T.B.D.", "Unknown?", "Not known", "-" and "?"
-  // all count, "Unknown cattle" does not (2.9.1; tools/arcgis-zones/zone_rules.py and tools/work-pc/check_hpai_table.R
+  // all count, "Unknown cattle" does not (tools/arcgis-zones/zone_rules.py and tools/work-pc/check_hpai_table.R
   // keep copies).
   const BLANK_SPECIES = ['unknown', 'na', 'tbd', 'unknownspecies', 'speciesunknown', 'notknown', 'unk'];
   const speciesBlank = v => { const s = text(v).toLowerCase().replace(/[^a-z0-9]/g, ''); return !s || BLANK_SPECIES.includes(s); };
   function kindOf(type, p) {
     const kinds = type.kinds, species = speciesBlank(p.species) ? '' : text(p.species).toLowerCase().replace(/\s+/g, ' ');
     const covered = (i, w, at) => kinds.some((k, j) => j !== i && k.words.some(f => f.length > w.length && species.startsWith(f, at)));
-    // A kind's weak words (2.9.1, "flock") name it only when no other word names a kind: "Sheep flock" is other animals.
+    // A kind's weak words ("flock") name it only when no other word names a kind: "Sheep flock" is other animals.
     const hitOf = (i, weak) => kinds[i].words.find(w => (kinds[i].weak || []).includes(w) === weak
       && T().wordStarts(species, w).some(at => !covered(i, w, at))) || null;
     const named = weak => kinds.map((k, i) => ({ index: i, hit: hitOf(i, weak) })).filter(h => h.hit);
@@ -726,7 +849,7 @@
     return k.mixed ? word + ' (' + listOf(k.parts.map(x => x.named)) + ')' : word;
   }
 
-  // The positive's mark tells its kind (2.4; 2.8 every kind its own): in the type's order a circle, square, triangle,
+  // The positive's mark tells its kind (every kind its own): in the type's order a circle, square, triangle,
   // diamond, pentagon, hexagon; a seventh kind or later shares the hexagon (its legend row says so). animalShapeOf: its
   // first kind's; animalShapesOf: one per kind it names, a mixed positive's marks side by side ("circle", "square").
   const ANIMAL_SHAPES = ['circle', 'square', 'triangle', 'diamond', 'pentagon', 'hexagon'];
@@ -749,7 +872,7 @@
     }).filter(Boolean);
   }
 
-  // The file's kinds (2.7): animalKeys over its positives and its rows not mapped, so a kind whose rows are all
+  // The file's kinds: animalKeys over its positives and its rows not mapped, so a kind whose rows are all
   // unmapped still gets its tick.
   function animalKindsOf(read) {
     return animalKeys(read.type, read.positives.concat(read.dropped || []));
@@ -757,7 +880,7 @@
 
   // A positive's species as "Refine by species" lists it: as written, or "(no species)".
   const speciesName = p => text(p.species) || '(no species)';
-  // The animal filter (2.7; 2.8 by the kind's key and, with species picked, only those): the read with only the
+  // The animal filter (by the kind's key and, with species picked, only those): the read with only the
   // positives (and the rows not mapped) of the kinds ticked, so a kind left out leaves every view as if it were not in
   // the file; a mixed positive stays while any of its kinds is ticked. species: the species picked in "Refine by
   // species" (none picked: every species of the kinds ticked).
@@ -766,7 +889,7 @@
     const keep = p => kindKeysOf(read.type, p).some(k => keys.includes(k)) && (!picked || picked.includes(speciesName(p)));
     return Object.assign({}, read, { positives: read.positives.filter(keep), dropped: (read.dropped || []).filter(keep) });
   }
-  // "Refine by species" (2.8): the species of the kinds ticked, under each kind in the type's order, the most animals
+  // "Refine by species": the species of the kinds ticked, under each kind in the type's order, the most animals
   // first, then by name: [{ key, label, shape, species: [{ name, positives, animals (null when none has a count),
   // text ("1 positive, 1,200,000 animals") }] }]. Over the read given (the whole file's) and its rows not mapped. A
   // mixed species ("Cattle, Chicken") is listed under each of its kinds.
@@ -798,7 +921,7 @@
     if (kinds.length < 2 || !shown.length || shown.length === kinds.length) return null;
     return listOf(shown.map((k, i) => (i ? k.label.toLowerCase() : k.label)));
   }
-  // The line under the value boxes naming the species no kind's words name (2.8): "2 positives with a species not
+  // The line under the value boxes naming the species no kind's words name: "2 positives with a species not
   // listed: Fox, Opossum" (five names, then how many more), or null.
   function unlistedLine(type, list) {
     const hits = list.filter(p => kindOf(type, p).unlisted);
@@ -824,7 +947,7 @@
   }
 
   // A positive with no species (blank or a placeholder) whose flock type or a shown column (Production Type) names a
-  // kind other than the first and not the first ("Commercial Dairy"): that text, or null (2.9.1). It is counted as the
+  // kind other than the first and not the first ("Commercial Dairy"): that text, or null. It is counted as the
   // first kind, so named under the value boxes and in the Report form; the zones tool stops a real run on it.
   function blankOtherOf(type, p) {
     if (!speciesBlank(p.species) || type.kinds.length < 2) return null;
@@ -877,7 +1000,7 @@
   }
   const kindText = k => k.count + ' ' + (k.key || 'without a type');
 
-  // The Overview's charts by animal (2.8, "Columns by: Animal"): a positive is counted once, in its kind's part, or in
+  // The Overview's charts by animal ("Columns by: Animal"): a positive is counted once, in its kind's part, or in
   // "Several kinds" when its species names more than one kind (as its animals are counted in neither kind).
   const SEVERAL = 'several';
   function chartKindOf(type, p) {
@@ -941,6 +1064,7 @@
   function details(read, p) {
     const out = [];
     if (read.columns.flockType) out.push([read.columns.flockType, p.flockType || '']);
+    if (read.columns.state) out.push([read.columns.state, p.state || '']);
     p.shown.forEach(pair => out.push(pair));
     if (read.columns.inventory) {
       out.push([read.columns.inventory, p.inventoryText || '']);
@@ -984,7 +1108,7 @@
   // The "Zones" list and zones.csv: one row per positive with zones (its outer ring: "Control zone (10 km) around
   // SYN-HPAI-001") or per zone (its name; in Both, 3b, the rings' rows and the zones' together), the longest-quiet
   // last. days: daysSince's rows (a zone's has its source); o: { zonesMode, rings (distances in unit), unit, asOf }. A
-  // zone (from a file or drawn) has no positive, ring, distance or unit; its area (2.6) is in the last two columns,
+  // zone (from a file or drawn) has no positive, ring, distance or unit; its area is in the last two columns,
   // blank for a ring.
   function zoneRows(days, o) {
     const unit = o.unit || 'km', outer = !o.zonesMode && o.rings && o.rings.length ? o.rings[o.rings.length - 1] : null;
@@ -1022,7 +1146,7 @@
   // (zoneSites, or none) }; opts: { rings (the ring list, distances in unit), unit, asOf, positives (those that count
   // for days since) }. Properties: name ("Infection zone (3 km) around SYN-HPAI-001", or the zone file zone's name: the
   // property shared/zones.js reads a zone's name from), zone, positive, group, distance, unit, days_since_last_positive,
-  // as_of; a zone's also area_sq_mi, area_acres and source ('file' or 'drawn'; 2.6), a drawn zone's zone "Drawn zone";
+  // as_of; a zone's also area_sq_mi, area_acres and source ('file' or 'drawn'), a drawn zone's zone "Drawn zone";
   // never an address, location, street or premise.
   function zonesGeoJson(parts, opts) {
     const o = opts || {}, features = [];
@@ -1072,7 +1196,7 @@
     return ringList.concat(zoneList);
   }
 
-  // ---- Drawn zones (2.6) -------------------------------------------------------------------------------------------
+  // ---- Drawn zones -------------------------------------------------------------------------------------------
   // A zone drawn on the map is a zone as a zone file's (zones.js read()): { name, geometry, point, vertices }, with
   // source 'drawn', its first name and its shape. Corners are [lon, lat]; a side is the straight line between two
   // corners in longitude and latitude, as the inside test (proximity.js inZone) reads it.
@@ -1333,6 +1457,388 @@
     { key: 'dest', label: 'Destination', words: 'arrived inside the zones' }];
   const cviEndOf = key => CVI_ENDS.find(e => e.key === key) || CVI_ENDS[0];
 
+  // ---- The CVI premises that may be a positive (the By-positive tab) ----
+  const MATCH_KM = 0.25;
+  // Street words and their short forms: either form becomes the short one, so "Road", "Rd" and "Rd." agree.
+  const STREET_WORDS = { road: 'rd', street: 'st', avenue: 'ave', av: 'ave', highway: 'hwy', hiway: 'hwy', drive: 'dr',
+    lane: 'ln', boulevard: 'blvd', court: 'ct', place: 'pl', parkway: 'pkwy', circle: 'cir', terrace: 'ter',
+    route: 'rte', trail: 'trl', north: 'n', south: 's', east: 'e', west: 'w', northeast: 'ne', northwest: 'nw',
+    southeast: 'se', southwest: 'sw', suite: 'ste', apartment: 'apt', mount: 'mt', fort: 'ft', number: '#', no: '#' };
+  function addressKey(v) {
+    const L = root.CVIWA && root.CVIWA.lookup;
+    const clean = L ? L.normalizeAddress(v) : (v === null || v === undefined ? null : String(v).trim().toLowerCase());
+    if (clean === null) return null;
+    const words = clean.replace(/[.,;:]/g, ' ').replace(/#/g, ' # ').split(/\s+/).filter(w => w !== '')
+      .map(w => STREET_WORDS[w] || w);
+    return words.length ? words.join(' ') : null;
+  }
+  const pointKey = (lat, lon) => lat + ',' + lon;
+  // Each master row's CVI number: its CVI, or, without a CVI column, Premise Lookup's "row_" number (lookup.js query:
+  // one per movement record, every column but Movement, so a within-state row's two copies share it).
+  function cviIdsOf(master) {
+    const rows = master.rows;
+    if (master.header.indexOf('CVI') >= 0) return rows.map(r => text(r.CVI));
+    const cols = master.header.filter(h => h !== 'Movement');
+    const keys = rows.map(r => root.CVIWA.lookup.keyOf(r, cols));
+    const idOf = new Map([...new Set(keys)].sort().map((k, i) => [k, 'row_' + (i + 1)]));
+    return keys.map(k => idOf.get(k));
+  }
+  // The master's row numbers in the file's order (the loader puts a within-state row's copies last; master.js
+  // SOURCE_ROW keeps each row's line).
+  function fileOrder(master) {
+    const SRC = root.CVIWA && root.CVIWA.master && root.CVIWA.master.SOURCE_ROW;
+    const line = i => (SRC && master.rows[i][SRC] !== undefined ? master.rows[i][SRC] : i);
+    return master.rows.map((r, i) => i).sort((a, b) => line(a) - line(b) || a - b);
+  }
+  const byCviNumber = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+  function knownPremises(master) {
+    if (!master || !master.rows) return { list: [], noCoords: 0 };
+    const ids = cviIdsOf(master);
+    const spots = new Map();
+    let noCoords = 0;
+    // A word once per spot, as first written; the same word in another case or spacing is the same.
+    const addTo = (list, seen, v, keyOf) => {
+      const t = text(v);
+      if (!t) return;
+      const k = keyOf ? keyOf(t) : t.replace(/\s+/g, ' ').toLowerCase();
+      if (k === null || seen.has(k)) return;
+      seen.add(k); list.push(t.replace(/\s+/g, ' '));
+    };
+    fileOrder(master).forEach(i => {
+      const r = master.rows[i];
+      for (const side of ['Origin', 'Dest']) {
+        const lat = P().number(r[side + '.Lat']), lon = P().number(r[side + '.Long']);
+        if (!P().usable(lat, lon)) { noCoords++; continue; }
+        const key = pointKey(lat, lon);
+        if (!spots.has(key)) {
+          spots.set(key, { key, lat, lon, names: [], orgs: [], addresses: [], cities: [], outIds: new Set(),
+            inIds: new Set(), seen: { names: new Set(), orgs: new Set(), addresses: new Set(), cities: new Set() } });
+        }
+        const s = spots.get(key);
+        addTo(s.names, s.seen.names, r[side + '.Name']);
+        addTo(s.orgs, s.seen.orgs, r[side + '.Org']);
+        addTo(s.addresses, s.seen.addresses, r[side + '.Address'], addressKey);
+        addTo(s.cities, s.seen.cities, r[side + '.City']);
+        (side === 'Origin' ? s.outIds : s.inIds).add(ids[i]);
+      }
+    });
+    const list = [...spots.values()].map(s => ({ key: s.key, lat: s.lat, lon: s.lon, names: s.names, orgs: s.orgs,
+      addresses: s.addresses, cities: s.cities, out: s.outIds.size, in: s.inIds.size }));
+    return { list, noCoords };
+  }
+  function possiblySame(p, known, km, address) {
+    const lat = P().number(p && p.lat), lon = P().number(p && p.lon);
+    if (!P().usable(lat, lon)) return [];
+    const limit = km === undefined || km === null ? MATCH_KM : km;
+    const own = addressKey(address);
+    const list = known && known.list ? known.list : known || [];
+    return list.map(k => ({ premises: k, km: P().distanceKm(lat, lon, k.lat, k.lon) }))
+      .filter(m => m.km !== null && m.km <= limit)
+      .map(m => Object.assign(m, { addressMatches: own !== null && m.premises.addresses.some(a => addressKey(a) === own) }))
+      .sort((a, b) => a.km - b.km || (a.premises.key < b.premises.key ? -1 : a.premises.key > b.premises.key ? 1 : 0));
+  }
+  function premisesMovements(master, keys, filters) {
+    const none = { left: [], arrived: [], between: [] };
+    if (!master || !master.rows || !keys || !keys.length) return none;
+    const ticked = new Set(keys);
+    const f = filters || {};
+    const yr = new Set(f.year || []), qt = new Set(f.quarter || []), sp = new Set(f.species || []);
+    const ids = cviIdsOf(master);
+    const at = (r, side) => {
+      const lat = P().number(r[side + '.Lat']), lon = P().number(r[side + '.Long']);
+      return P().usable(lat, lon) && ticked.has(pointKey(lat, lon));
+    };
+    const lists = { left: new Map(), arrived: new Map(), between: new Map() };
+    fileOrder(master).forEach(i => {
+      const r = master.rows[i];
+      if ((yr.size && !yr.has(r['Reporting.Year'])) || (qt.size && !qt.has(r['Reporting.Quarter']))
+        || (sp.size && !sp.has(r['Species.Group']))) return;
+      const from = at(r, 'Origin'), to = at(r, 'Dest');
+      const which = from && to ? 'between' : from ? 'left' : to ? 'arrived' : null;
+      if (which && !lists[which].has(ids[i])) lists[which].set(ids[i], Object.assign({}, r, { CVI: ids[i] }));
+    });
+    const out = k => [...lists[k].values()].sort((a, b) => byCviNumber(a.CVI, b.CVI));
+    return { left: out('left'), arrived: out('arrived'), between: out('between') };
+  }
+
+  // ---- The movement lines ----
+  const animalsOf = r => { const n = P().number(r && r['Total.Animals']); return n === null ? 0 : n; };
+  const endPoint = (r, side) => {
+    const lat = P().number(r[side + '.Lat']), lon = P().number(r[side + '.Long']);
+    return P().usable(lat, lon) ? [lon, lat] : null;
+  };
+  function placeAnchors(master, labels) {
+    const county = new Map(), states = new Map();
+    const add = name => {
+      if (!states.has(name)) states.set(name, { ends: new Map(), counties: new Map() });
+      return states.get(name);
+    };
+    for (const r of master && master.rows ? master.rows : []) {
+      for (const side of ['Origin', 'Dest']) {
+        const st = stateOf(r[side + '.State']);
+        const lat = P().number(r[side + '.County.Lat']), lon = P().number(r[side + '.County.Long']);
+        const cpt = P().usable(lat, lon) ? [lon, lat] : null, ck = countyKey(r[side + '.County']);
+        if (st && st.washington) {
+          if (cpt && ck && !county.has(ck)) county.set(ck, cpt);
+        } else if (st && st.name) {
+          const s = add(st.name);
+          if (cpt) s.counties.set(cpt.join(), cpt);
+          const ept = endPoint(r, side);
+          if (ept) s.ends.set(ept.join(), ept);
+        }
+      }
+    }
+    for (const l of labels || []) {
+      const ck = countyKey(l.name), lat = P().number(l.lat), lon = P().number(l.lon);
+      if (ck && !county.has(ck) && P().usable(lat, lon)) county.set(ck, [lon, lat]);
+    }
+    const state = new Map();
+    for (const [name, s] of states) {
+      const pts = [...(s.counties.size ? s.counties : s.ends).values()];
+      if (pts.length) state.set(name, [pts.reduce((t, q) => t + q[0], 0) / pts.length, pts.reduce((t, q) => t + q[1], 0) / pts.length]);
+    }
+    return { county, state };
+  }
+  function zoneMoves(res, owners) {
+    if (!res || res.status !== 'ok') return [];
+    const siteById = new Map((res.sites || []).map((s, k) => [s.id, { site: s, owner: (owners || [])[k] }]));
+    const hits = new Map();
+    for (const m of res.membership || []) {
+      if (!hits.has(m.cvi)) hits.set(m.cvi, []);
+      hits.get(m.cvi).push(m);
+    }
+    const out = new Map();
+    for (const r of res.matched || []) {
+      const id = String(r.CVI);
+      if (out.has(id)) { out.get(id).animals += animalsOf(r); continue; }
+      const leaving = !!r.hitOrigin, side = leaving ? 'Origin' : 'Dest', at = endPoint(r, side);
+      let best = null;
+      for (const m of hits.get(r.CVI) || []) {
+        if (!(leaving ? m.hitOrigin : m.hitDest)) continue;
+        const s = siteById.get(m.site);
+        if (!s || s.owner === undefined) continue;
+        const km = at ? P().distanceKm(at[1], at[0], s.site.lat, s.site.lon) : null;
+        if (!best || (km !== null && (best.km === null || km < best.km))) best = { owner: s.owner, km };
+      }
+      out.set(id, { row: r, cvi: id, animals: animalsOf(r), owner: best ? best.owner : null, kind: leaving ? 'leaving' : 'arriving' });
+    }
+    return [...out.values()];
+  }
+  function tickedMoves(master, ticks, filters) {
+    const out = new Map();
+    for (const [key, points] of ticks || []) {
+      const mv = premisesMovements(master, [...points], filters);
+      for (const [list, kind] of [['between', 'between'], ['left', 'leaving'], ['arrived', 'arriving']]) {
+        for (const r of mv[list]) {
+          const id = String(r.CVI);
+          if (!out.has(id)) out.set(id, { row: r, cvi: id, animals: animalsOf(r), owner: key, kind });
+        }
+      }
+    }
+    return [...out.values()];
+  }
+  function joinMoves(zone, ticked) {
+    const tick = new Map((ticked || []).map(m => [m.cvi, m]));
+    const out = (zone || []).map(m => (tick.has(m.cvi) && tick.get(m.cvi).kind === 'between'
+      ? Object.assign({}, m, { kind: 'between', owner: tick.get(m.cvi).owner }) : m));
+    const seen = new Set(out.map(m => m.cvi));
+    return out.concat((ticked || []).filter(m => !seen.has(m.cvi)));
+  }
+  function movementLines(moves, anchors, owners) {
+    const A = anchors || { county: new Map(), state: new Map() }, O = owners || new Map();
+    const levels = { county: new Map(), positive: new Map() }, unplaced = [];
+    for (const m of moves || []) {
+      const who = O.get(m.owner);
+      if (!who || !who.point) { unplaced.push(m.cvi); continue; }
+      const nearSide = m.kind === 'arriving' ? 'Dest' : 'Origin', farSide = m.kind === 'arriving' ? 'Origin' : 'Dest';
+      // The county of the positive, point or zone it belongs to: a positive's own, else that of the movement's end in the zone (in Washington).
+      const nearSt = stateOf(m.row[nearSide + '.State']);
+      const nearCounty = countyKey(who.county) || (nearSt && nearSt.washington ? countyKey(m.row[nearSide + '.County']) : '');
+      const nearAt = nearCounty && A.county.has(nearCounty) ? A.county.get(nearCounty) : who.point;
+      const nearCountyName = nearCounty && A.county.has(nearCounty) ? text(who.county || m.row[nearSide + '.County']).replace(/\s+county$/i, '') + ' County' : who.name;
+      let far, farKey, farName, outside = false;
+      if (m.kind === 'between') { far = null; farKey = ''; farName = 'Between the ticked points (likely the same premises)'; }
+      else {
+        const st = stateOf(m.row[farSide + '.State']), fc = countyKey(m.row[farSide + '.County']), pt = endPoint(m.row, farSide);
+        if (st && st.name) { outside = true; far = A.state.get(st.name) || pt; farKey = 'S:' + st.name; farName = st.name; }
+        else if (fc && A.county.has(fc)) { far = A.county.get(fc); farKey = 'C:' + fc; farName = text(m.row[farSide + '.County']).replace(/\s+county$/i, '') + ' County'; }
+        else if (pt) { far = pt; farKey = 'P:' + pt.join(); farName = [text(m.row[farSide + '.County']), text(m.row[farSide + '.State'])].filter(Boolean).join(', ') || 'Its other end'; }
+        else { unplaced.push(m.cvi); continue; }
+      }
+      const put = (level, nearKey, from, nearName) => {
+        const to = far || from, key = level + '|' + nearKey + '|' + farKey + '|' + m.kind;
+        if (!levels[level].has(key)) {
+          levels[level].set(key, { key, kind: m.kind, from, to, within: from[0] === to[0] && from[1] === to[1],
+            nearName, farName, outside, cvis: [], animals: 0, moves: [] });
+        }
+        const l = levels[level].get(key);
+        l.cvis.push(m.cvi); l.animals += m.animals; l.moves.push(m);
+      };
+      put('county', nearCounty && A.county.has(nearCounty) ? 'C:' + nearCounty : 'O:' + m.owner, nearAt, nearCountyName);
+      put('positive', 'O:' + m.owner, who.point, who.name);
+    }
+    const done = map => [...map.values()].map(l => Object.assign(l, { cvis: l.cvis.slice().sort(byCviNumber) }));
+    return { county: done(levels.county), positive: done(levels.positive), unplaced };
+  }
+
+  // ---- The positive picker ----
+  const pickLabel = p => [text(p.name), text(p.county), p.detected
+    ? MONTHS[+p.detected.slice(5, 7) - 1] + ' ' + +p.detected.slice(8, 10) : ''].filter(t => t).join(' · ');
+  function pickChoices(list) {
+    const positives = (list || []).map(p => ({ index: p.index, name: text(p.name), county: text(p.county) || null,
+      detected: p.detected || null, label: pickLabel(p) }))
+      .sort((a, b) => (b.detected || '').localeCompare(a.detected || '') || byCviNumber(a.name, b.name) || a.index - b.index);
+    const byCounty = new Map();
+    positives.forEach(p => {
+      if (!p.county) return;
+      if (!byCounty.has(p.county)) byCounty.set(p.county, []);
+      byCounty.get(p.county).push(p.index);
+    });
+    const counties = [...byCounty].map(([county, indexes]) => ({ county, count: indexes.length, indexes,
+      label: county + ' (' + indexes.length + ')' })).sort((a, b) => b.count - a.count || a.county.localeCompare(b.county, 'en'));
+    return { counties, positives };
+  }
+  function pickedSet(picks, list) {
+    const pk = picks || {}, shown = new Set((list || []).map(p => p.index));
+    const counties = new Set((pk.counties || []).map(c => text(c)));
+    const out = new Set((pk.positives || []).filter(i => shown.has(i)));
+    (list || []).forEach(p => { if (counties.has(text(p.county))) out.add(p.index); });
+    return out;
+  }
+  function pickedSites(sites, picked, zoneNames) {
+    const zones = new Set(zoneNames || []);
+    return (sites || []).filter(s => (s.positive !== undefined && picked.has(s.positive))
+      || (s.positive === undefined && zones.has(text(s.name))));
+  }
+  function pickedLine(picks, list) {
+    const pk = picks || {}, picked = pickedSet(pk, list), zones = (pk.zones || []).length;
+    if (!picked.size && !zones) return 'All positives';
+    const counties = (pk.counties || []).filter(c => (list || []).some(p => text(p.county) === text(c)));
+    const fromCounties = pickedSet({ counties }, list);
+    if (!zones && counties.length === 1 && fromCounties.size === picked.size) {
+      return text(counties[0]) + ' (' + picked.size + (picked.size === 1 ? ' positive)' : ' positives)');
+    }
+    if (!zones && picked.size === 1) return pickLabel((list || []).find(p => picked.has(p.index)));
+    const parts = [];
+    if (picked.size) parts.push(picked.size + (picked.size === 1 ? ' positive' : ' positives'));
+    if (zones) parts.push(zones + (zones === 1 ? ' zone' : ' zones'));
+    return parts.join(' and ') + ' picked';
+  }
+  // A facility inside several picked positives' zones: one row naming each, its nearest distance and zone kept.
+  function mergedRows(rows, sites) {
+    const owner = new Map((sites || []).map(s => [s.id, text(s.name)]));
+    const out = new Map();
+    for (const r of rows || []) {
+      const k = layerSiteKey(r.layer, r);
+      if (!out.has(k)) out.set(k, Object.assign({}, r, { positives: [] }));
+      const m = out.get(k);
+      if (r.exactKm < m.exactKm) Object.assign(m, r, { positives: m.positives });
+      const name = owner.has(r.site) ? owner.get(r.site) : text(r.siteName);
+      if (m.positives.indexOf(name) < 0) m.positives.push(name);
+    }
+    return [...out.values()];
+  }
+
+  // ---- The By-positive tab ----
+  // The positive's own premises name, address and town, for the screen only: the type's screenOnly columns (any
+  // case, first found wins), read apart from readPositives so they never reach a name, a table, an export, a picture
+  // or the report. Keyed by the positive's index; a positive with none of the three is left out.
+  const SCREEN_ONLY = { name: ['Premises'], address: ['Address'], city: ['City'] };
+  function screenPremises(header, rows, type, positives) {
+    const cols = (type && type.screenOnly) || SCREEN_ONLY, lower = (header || []).map(h => text(h).toLowerCase());
+    const at = names => (names || []).map(n => lower.indexOf(String(n).toLowerCase())).find(i => i >= 0);
+    const where = { name: at(cols.name), address: at(cols.address), city: at(cols.city) };
+    const out = new Map();
+    for (const p of positives || []) {
+      const r = (rows || [])[p.line - 2];
+      if (!r) continue;
+      const one = {};
+      for (const k of Object.keys(where)) one[k] = where[k] === undefined ? '' : text(r[where[k]]).replace(/\s+/g, ' ');
+      if (one.name || one.address || one.city) out.set(p.index, one);
+    }
+    return out;
+  }
+  // A fold's header: "BP-006 · Whatcom · Cattle (Dairy) · detected Oct 3, 2026 · Active"; each part left out when blank.
+  function foldHeader(p) {
+    const what = text(p.species) && !speciesBlank(p.species) ? text(p.species) : '';
+    const kind = what && text(p.flockType) ? what + ' (' + text(p.flockType) + ')' : what || text(p.flockType);
+    return [text(p.name), text(p.county), kind, p.detected ? 'detected ' + dayLabel(p.detected) : '',
+      p.status ? p.status.label : text(p.statusText)].filter(t => t).join(' · ');
+  }
+  // Whose a zone site is: 'p<index>' for a positive's rings, 'a:<name>' for a point added on the map, 'z:<name>' for
+  // a zone of the zone set.
+  const ownerOf = s => (s.positive === undefined ? 'z:' + text(s.name)
+    : String(s.positive).indexOf('added-') === 0 ? 'a:' + text(s.name) : 'p' + s.positive);
+  // The folds: one per listed positive (newest first, as the picker lists them), then one per listed zone. Each holds
+  // the "Inside the zones" rows of its own zone sites (a facility once, at its nearest distance to this positive, by
+  // layer in the tab's order, nearest first) and the CVI tab's rows that touch them, with "also" naming the other
+  // positives or zones holding the same facility or CVI. opts: { positives, zones (names), sites (the tab's zone
+  // sites), rows (the tab's inside rows), layers (the layer keys in the tab's order), cvi (the CVI query's result, or
+  // null), cviOwners (each of cvi.sites' owner, as ownerOf, in order) }.
+  // -> [{ key, positive | zone, name, facilities: [row with also], cvis: [matched row with also] | null, cviCount }].
+  function byPositiveFolds(opts) {
+    const o = opts || {}, sites = o.sites || [], rows = o.rows || [];
+    const order = new Map((o.layers || []).map((k, i) => [k, i]));
+    const siteOwner = new Map(sites.map(s => [s.id, ownerOf(s)]));
+    const nameOfOwner = new Map(sites.map(s => [ownerOf(s), text(s.name)]));
+    const all = new Map(mergedRows(rows, sites).map(m => [layerSiteKey(m.layer, m), m]));
+    const cvi = o.cvi && o.cvi.status === 'ok' ? o.cvi : null;
+    const cviOwner = new Map(cvi ? cvi.sites.map((s, k) => [s.id, (o.cviOwners || [])[k]]) : []);
+    // Each CVI's owners, in the order first touched.
+    const ownersOfCvi = new Map();
+    if (cvi) {
+      for (const m of cvi.membership) {
+        const who = cviOwner.get(m.site);
+        if (!ownersOfCvi.has(m.cvi)) ownersOfCvi.set(m.cvi, []);
+        if (who !== undefined && ownersOfCvi.get(m.cvi).indexOf(who) < 0) ownersOfCvi.get(m.cvi).push(who);
+      }
+    }
+    const nameOf = key => (nameOfOwner.has(key) ? nameOfOwner.get(key) : key.replace(/^(p\d+|[az]:)/, ''));
+    const fold = (key, extra, name) => {
+      const own = rows.filter(r => siteOwner.get(r.site) === key);
+      const facilities = mergedRows(own, sites).map(m => Object.assign(m, {
+        also: all.get(layerSiteKey(m.layer, m)).positives.filter(n => n !== name) }))
+        .sort((a, b) => (order.has(a.layer) ? order.get(a.layer) : 1e9) - (order.has(b.layer) ? order.get(b.layer) : 1e9)
+          || a.exactKm - b.exactKm || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      let cvis = null, cviCount = 0;
+      if (cvi) {
+        const mine = new Set([...ownersOfCvi].filter(([, who]) => who.indexOf(key) >= 0).map(([id]) => id));
+        cviCount = mine.size;
+        cvis = cvi.matched.filter(r => mine.has(r.CVI)).map(r => Object.assign({}, r, {
+          also: ownersOfCvi.get(r.CVI).filter(w => w !== key).map(nameOf) }));
+      }
+      return Object.assign({ key, name, facilities, cvis, cviCount }, extra);
+    };
+    const listed = (o.positives || []).slice()
+      .sort((a, b) => (b.detected || '').localeCompare(a.detected || '') || byCviNumber(text(a.name), text(b.name)) || a.index - b.index);
+    return listed.map(p => fold('p' + p.index, { positive: p }, text(p.name)))
+      .concat((o.zones || []).map(z => fold('z:' + text(z), { zone: text(z) }, text(z))));
+  }
+  // Two positives whose zones overlap: their points no farther apart than twice the widest ring. -> the other
+  // positives' names, nearest first.
+  function overlapping(p, list, widestKm) {
+    if (!widestKm) return [];
+    return (list || []).filter(q => q.index !== p.index)
+      .map(q => ({ q, km: P().distanceKm(p.lat, p.lon, q.lat, q.lon) }))
+      .filter(x => x.km !== null && x.km <= 2 * widestKm)
+      .sort((a, b) => a.km - b.km || byCviNumber(text(a.q.name), text(b.q.name))).map(x => text(x.q.name));
+  }
+
+  // ---- Shaded counties ----
+  // The steps, and the Report's blues with the first step darker so one premises still shows.
+  const SHADE_STEPS = [{ from: 1, label: '1' }, { from: 2, label: '2 to 3' }, { from: 4, label: '4 to 7' },
+    { from: 8, label: '8 or more' }];
+  const SHADE_COLORS = ['#b0c7d9', '#7ca1bf', '#4a7fa5', '#1c5a83'];
+  const shadeStep = n => SHADE_STEPS.reduce((c, s, i) => (n >= s.from ? i : c), -1);
+  function countyShades(rows, withClosed) {
+    return (rows || []).filter(r => r.county !== OUTSIDE_WA).map(r => {
+      const n = r.current + (withClosed ? r.past : 0);
+      const words = withClosed && r.past ? r.current + ' active, ' + r.past + ' closed' : r.current + ' active';
+      return { county: r.county, n, active: r.current, closed: r.past, step: shadeStep(n),
+        color: n ? SHADE_COLORS[shadeStep(n)] : null, words };
+    }).filter(r => r.n > 0);
+  }
+
   function ringLabel(rings, km, unit) {
     const ring = rings.find(r => km <= toKm(r.distance, unit)) || rings[rings.length - 1];
     return ring.label;
@@ -1464,19 +1970,28 @@
   // not past by their closed column, and only the not-mapped and unreadable-dates lines are added. today
   // (YYYY-MM-DD): on a view ending before it, a line counts the closed positives whose closing day is not known.
   // targets: the positives with zones (targets()); fewer than the current ones adds "n with zones" to the note.
-  function valueBoxes(read, result, win, today, targets) {
-    const g = read && win ? groups(read, win) : null;
-    const all = !read ? [] : g ? g.current : read.positives.filter(p => !isPast(p, null));
-    const withZones = read && targets ? targets.length : null;
-    const counted = !read ? [] : g ? g.current.concat(g.past) : read.positives;
+  // counties (the map's county Features): the boxes count Washington's positives only (placeOf), the active
+  // ones outside named under the Active box ("2 nearby, outside Washington"); without them every row counts.
+  function valueBoxes(read, result, win, today, targets, counties) {
+    const ours = counties ? p => isWashington(p, counties) : () => true;
+    const g0 = read && win ? groups(read, win) : null;
+    const g = g0 && Object.assign({}, g0, { current: g0.current.filter(ours), past: g0.past.filter(ours),
+      stillQuarantined: g0.stillQuarantined.filter(ours), notKnown: g0.notKnown.filter(ours),
+      closedDayNotKnown: g0.closedDayNotKnown.filter(ours), undated: g0.undated.filter(ours) });
+    const active = !read ? [] : g0 ? g0.current : read.positives.filter(p => !isPast(p, null));
+    const all = active.filter(ours), nearby = active.length - all.length;
+    const withZones = read && targets ? targets.filter(ours).length : null;
+    const counted = !read ? [] : g ? g.current.concat(g.past) : read.positives.filter(ours);
     const dates = counted.map(p => p.detected).filter(Boolean).sort();
     // No dated positive in the view of a file whose dates are read: the box says so in the view's words (a day before
     // the first detection, or dates with no detection between them).
-    const none = !!g && !dates.length && read.positives.some(p => p.detected);
+    const none = !!g && !dates.length && read.positives.some(p => p.detected && ours(p));
     const noneWords = win && win.view === 'day' ? 'None by this day' : 'None between these dates';
     const last = !read ? { value: null, reason: 'Not available: needs the positives file' }
       : !read.columns.detected ? { value: null, reason: 'Not available: needs ' + read.type.columns.detected[0] }
-        : !dates.length ? { value: null, reason: none ? noneWords : 'Not available: no readable ' + read.columns.detected }
+        : !dates.length ? { value: null, reason: none ? noneWords
+          // Dates read, but every dated positive is outside Washington: not "no readable".
+          : read.positives.some(p => p.detected) ? 'None in Washington' : 'Not available: no readable ' + read.columns.detected }
           : { value: dates[dates.length - 1], reason: null };
     if (g && last.value && win.end) last.note = 'As of ' + dayLabel(win.end);
     const insideBox = !result || !result.layers.length
@@ -1497,8 +2012,14 @@
       if (mixed) lines.push(mixed);
       const blankOther = blankOtherLine(read.type, read.positives.concat(read.dropped || []));
       if (blankOther) lines.push(blankOther);
+      const unknownState = unknownStateLine(rows);
+      if (unknownState) lines.push(unknownState);
+      const countyCheck = counties ? countyCheckLine(rows, counties) : null;
+      if (countyCheck) lines.push(countyCheck);
+      const stateCheck = counties ? stateCheckLine(rows, counties) : null;
+      if (stateCheck) lines.push(stateCheck);
     }
-    // The animals at the current positives are the Overview's own box (2.3), no longer a line here.
+    // The animals at the current positives are the Overview's own box, not a line here.
     if (g && g.undated.length) lines.push(g.undated.length.toLocaleString('en-US') + ' without a date');
     const dayNotKnown = g && today && win.end && win.end < today ? g.closedDayNotKnown.length : 0;
     if (dayNotKnown) lines.push(dayNotKnown.toLocaleString('en-US') + ' closed on a day not known');
@@ -1514,7 +2035,9 @@
     return {
       order: boxesOf(win),
       detected,
-      positives: read ? { value: all.length, note: withZones === null || withZones === all.length ? null : withZones + ' with zones', lines }
+      positives: read ? { value: all.length, nearby, lines,
+        note: [withZones === null || withZones === all.length ? '' : withZones + ' with zones',
+          nearby ? nearby.toLocaleString('en-US') + ' nearby, outside Washington' : ''].filter(Boolean).join(' · ') || null }
         : { value: null, note: 'Not available: needs the positives file', lines },
       past,
       last,
@@ -1554,7 +2077,7 @@
   }
 
 
-  // ---- The Overview (2.3) ----------------------------------------------------------------------------------------
+  // ---- The Overview ----------------------------------------------------------------------------------------
 
   const OUTSIDE_WA = 'Outside Washington';
 
@@ -1615,6 +2138,126 @@
     countyMemo.set(p, { counties: list, name });
     return name;
   }
+
+  // ---- Washington or not ----
+  // The places a State column may name outside Washington, by two-letter code or full name: the other 49 states, the
+  // District of Columbia, the five inhabited territories, and Canada's 13 provinces and territories.
+  const PLACES = [['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'], ['CA', 'California'],
+    ['CO', 'Colorado'], ['CT', 'Connecticut'], ['DE', 'Delaware'], ['FL', 'Florida'], ['GA', 'Georgia'], ['HI', 'Hawaii'],
+    ['ID', 'Idaho'], ['IL', 'Illinois'], ['IN', 'Indiana'], ['IA', 'Iowa'], ['KS', 'Kansas'], ['KY', 'Kentucky'],
+    ['LA', 'Louisiana'], ['ME', 'Maine'], ['MD', 'Maryland'], ['MA', 'Massachusetts'], ['MI', 'Michigan'],
+    ['MN', 'Minnesota'], ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'], ['NE', 'Nebraska'], ['NV', 'Nevada'],
+    ['NH', 'New Hampshire'], ['NJ', 'New Jersey'], ['NM', 'New Mexico'], ['NY', 'New York'], ['NC', 'North Carolina'],
+    ['ND', 'North Dakota'], ['OH', 'Ohio'], ['OK', 'Oklahoma'], ['OR', 'Oregon'], ['PA', 'Pennsylvania'],
+    ['RI', 'Rhode Island'], ['SC', 'South Carolina'], ['SD', 'South Dakota'], ['TN', 'Tennessee'], ['TX', 'Texas'],
+    ['UT', 'Utah'], ['VT', 'Vermont'], ['VA', 'Virginia'], ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming'],
+    ['DC', 'District of Columbia'], ['AS', 'American Samoa'], ['GU', 'Guam'], ['MP', 'Northern Mariana Islands'],
+    ['PR', 'Puerto Rico'], ['VI', 'U.S. Virgin Islands'],
+    ['AB', 'Alberta'], ['BC', 'British Columbia'], ['MB', 'Manitoba'], ['NB', 'New Brunswick'],
+    ['NL', 'Newfoundland and Labrador'], ['NS', 'Nova Scotia'], ['NT', 'Northwest Territories'], ['NU', 'Nunavut'],
+    ['ON', 'Ontario'], ['PE', 'Prince Edward Island'], ['QC', 'Quebec'], ['SK', 'Saskatchewan'], ['YT', 'Yukon']];
+  const placeKey = v => text(v).replace(/\s+/g, ' ').toLowerCase();
+  const WA_STATE = new Set(['wa', 'washington', 'washington state']);
+  const PLACE_NAMES = new Map(PLACES.flatMap(([code, name]) => [[placeKey(code), name], [placeKey(name), name]]));
+  // A State as written: null when blank; { washington: true }; { washington: false, name } for a place above; else
+  // { known: false, written } (a value the page does not know, such as "Wash." or "B.C.": named for staff to fix).
+  function stateOf(v) {
+    const k = placeKey(v);
+    if (!k) return null;
+    if (WA_STATE.has(k)) return { washington: true };
+    const name = PLACE_NAMES.get(k);
+    return name ? { washington: false, name } : { known: false, written: text(v) };
+  }
+
+  // Whether a row is Washington's, in this order: its State when given and known;
+  // else its County (one of Washington's, or another name: outside); else its point (inside a Washington county or
+  // within NEAR_KM of one, or outside); a row with none of them is Washington's ("county not given"). Without the
+  // county shapes the point cannot decide, and the row is Washington's.
+  // -> { washington, place (outside: the State's full name, else the County as written, else "Outside Washington";
+  //    Washington's: null), unknownState (a State not known, as written, else null), countyCheck (a County not
+  //    Washington's, as written, whose map point is in Washington by the rule's third step, such as a misspelling
+  //    "Snohomosh"; counted outside and named to check; else null) }. Kept per row.
+  const placeMemo = new WeakMap();
+  function placeOf(p, counties) {
+    const list = counties || [];
+    const kept = placeMemo.get(p);
+    if (kept && kept.counties === list) return kept.place;
+    const s = stateOf(p.state), written = text(p.county);
+    let place;
+    if (s && s.known !== false) {
+      place = { washington: s.washington, place: s.washington ? null : s.name };
+      // A State outside Washington whose point is inside a Washington county ("WY" typed for
+      // "WA"?): still outside, named to check. Inside a county, not within NEAR_KM, so a real farm just over the
+      // line is never named.
+      if (!s.washington && p.lat !== null && p.lat !== undefined && list.length && insideWashington(p, list)) {
+        place.stateCheck = text(p.state);
+      }
+    }
+    else if (written) {
+      const ours = !list.length || countyShapes(list).names.has(countyKey(written));
+      place = { washington: ours, place: ours ? null : written };
+      if (!ours && p.lat !== null && p.lat !== undefined && countyOf({ lon: p.lon, lat: p.lat, county: '' }, list) !== OUTSIDE_WA) {
+        place.countyCheck = written;
+      }
+    } else if (p.lat !== null && p.lat !== undefined && list.length) {
+      const ours = countyOf(p, list) !== OUTSIDE_WA;
+      place = { washington: ours, place: ours ? null : OUTSIDE_WA };
+    } else place = { washington: true, place: null };
+    place.unknownState = s && s.known === false ? s.written : null;
+    place.countyCheck = place.countyCheck || null;
+    place.stateCheck = place.stateCheck || null;
+    placeMemo.set(p, { counties: list, place });
+    return place;
+  }
+  const isWashington = (p, counties) => placeOf(p, counties).washington;
+  // The county a figure counts a row under: a Washington row's countyOf, every row outside "Outside Washington".
+  const countyCounted = (p, counties) => (isWashington(p, counties) ? countyOf(p, counties) : OUTSIDE_WA);
+
+  // The States not known among the rows, for the line under the value boxes and the Report form's checks:
+  // '1 State not known: "Wash."' (each value once, quoted as written), or null.
+  function unknownStateLine(rows) {
+    const vals = [...new Set(rows.map(p => stateOf(p.state)).filter(s => s && s.known === false).map(s => s.written))];
+    if (!vals.length) return null;
+    const n = rows.filter(p => { const s = stateOf(p.state); return s && s.known === false; }).length;
+    return n.toLocaleString('en-US') + (n === 1 ? ' State' : ' States') + ' not known (check it): ' +
+      vals.slice(0, 3).map(v => '"' + v + '"').join(', ') + (vals.length > 3 ? ' and ' + (vals.length - 3) + ' more' : '');
+  }
+
+  // Whether a point is inside one of Washington's counties (no NEAR_KM), each county's box tested first.
+  function insideWashington(p, list) {
+    const c = countyShapes(list);
+    return list.some((f, k) => { const b = c.boxes[k];
+      return p.lon >= b[0] && p.lon <= b[2] && p.lat >= b[1] && p.lat <= b[3] && P().inZone(p.lon, p.lat, f.geometry); });
+  }
+
+  // The States outside Washington whose map point is inside it (placeOf stateCheck): '1 State outside Washington,
+  // with its map point inside Washington (check it): "WY"', or null.
+  function stateCheckLine(rows, counties) {
+    const odd = rows.map(p => placeOf(p, counties).stateCheck).filter(Boolean);
+    if (!odd.length) return null;
+    const vals = [...new Set(odd)];
+    return odd.length.toLocaleString('en-US') + (odd.length === 1 ? ' State' : ' States') + ' outside Washington, with ' +
+      (odd.length === 1 ? 'its map point' : 'their map points') + ' inside Washington (check it): ' +
+      vals.slice(0, 3).map(v => '"' + v + '"').join(', ') + (vals.length > 3 ? ' and ' + (vals.length - 3) + ' more' : '');
+  }
+
+  // The Counties not Washington's whose map point is in Washington (placeOf countyCheck), for the same places:
+  // '1 County not Washington's, with its map point in Washington (check it): "Snohomosh"', or null.
+  function countyCheckLine(rows, counties) {
+    const odd = rows.map(p => placeOf(p, counties).countyCheck).filter(Boolean);
+    if (!odd.length) return null;
+    const vals = [...new Set(odd)];
+    return odd.length.toLocaleString('en-US') + (odd.length === 1 ? ' County' : ' Counties') + ' not Washington\'s, with ' +
+      (odd.length === 1 ? 'its map point' : 'their map points') + ' in Washington (check it): ' +
+      vals.slice(0, 3).map(v => '"' + v + '"').join(', ') + (vals.length > 3 ? ' and ' + (vals.length - 3) + ' more' : '');
+  }
+
+  // The rows outside Washington by place: [[place, n]], the most first, then by name.
+  function byPlace(rows, counties) {
+    const m = new Map();
+    rows.forEach(p => { const k = placeOf(p, counties).place || OUTSIDE_WA; m.set(k, (m.get(k) || 0) + 1); });
+    return [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  }
   const monthLabel = iso => MONTHS[+iso.slice(5, 7) - 1] + ' ' + iso.slice(0, 4);
 
   function countyRows(read, win, counties) {
@@ -1625,13 +2268,13 @@
       r.kinds[k] = (r.kinds[k] || 0) + 1;
     };
     for (const p of g.current) {
-      const r = row(countyOf(p, counties));
+      const r = row(countyCounted(p, counties));
       r.current++;
       r.list.push(p);
       byKind(r, p);
     }
     for (const p of g.past) {
-      const r = row(countyOf(p, counties));
+      const r = row(countyCounted(p, counties));
       r.past++;
       byKind(r, p);
     }
@@ -1651,6 +2294,7 @@
       [c.id || 'Positive', p => p.name, true],
       ['Detected', p => day(p.detected), !!c.detected],
       ['County', p => countyOf(p, counties), true],
+      [c.state, p => text(p.state), !!c.state],
       ['Flock size', p => p.size || '', !!c.inventory],
       [c.flockType, p => text(p.flockType), !!c.flockType],
       [c.species, p => text(p.species), !!c.species],
@@ -1778,16 +2422,17 @@
   }
 
   function overviewBoxes(read, win, counties, people) {
-    const g = groups(read, win), cur = g.current;
+    // The animals box counts Washington's active positives only; the counties box's note names those outside.
+    const g = groups(read, win), cur = g.current.filter(p => isWashington(p, counties)), allCur = g.current;
     const named = list => {
-      const set = new Set(list.map(p => countyOf(p, counties)));
+      const set = new Set(list.map(p => countyCounted(p, counties)));
       set.delete(OUTSIDE_WA);
       return set;
     };
     // Outside Washington: the active positives On a day; Between dates every positive detected, as the box counts.
-    const outside = (win && win.view === 'range' ? cur.concat(g.past) : cur).filter(p => countyOf(p, counties) === OUTSIDE_WA).length;
-    const all = named(cur.concat(g.past));
-    const first = cur.concat(g.past).map(p => p.detected).filter(Boolean).sort()[0];
+    const outside = (win && win.view === 'range' ? allCur.concat(g.past) : allCur).filter(p => countyCounted(p, counties) === OUTSIDE_WA).length;
+    const all = named(allCur.concat(g.past));
+    const first = allCur.concat(g.past).filter(p => isWashington(p, counties)).map(p => p.detected).filter(Boolean).sort()[0];
     const outsideNote = outside ? outside + ' outside Washington' : '';
     // "Between dates" counts the counties with a positive detected in the range, its note how many have an active one
     // ("n with an active one"); "On a day" the counties with an active positive on the day, as before.
@@ -1835,7 +2480,7 @@
   // order of kinds, a kind's own species words by name ("Birds at the active positives", "Goats at the active
   // positives"), the mixed positives' last ("Animals of several kinds at the active positives"), and the active
   // positives without a count. A county without an active positive with a count has a
-  // blank total, never zero for an unknown. Its words Active and Closed since 2.5.
+  // blank total, never zero for an unknown. Its words are Active and Closed.
   function countyTable(read, rows) {
     const forms = new Map();
     read.positives.forEach(p => {
@@ -1863,7 +2508,7 @@
   }
 
   root.WSDA = root.WSDA || {};
-  root.WSDA.emergencyRules = { readPositives, statusChoices, defaultTicks, targets, suggestedLayers, ringSites,
+  root.WSDA.emergencyRules = { placeAnchors, zoneMoves, tickedMoves, joinMoves, movementLines, readPositives, statusChoices, defaultTicks, targets, suggestedLayers, ringSites,
     zoneSites, bothSites, ringLabel,
     coarseReason, precisionRows, layersOf, inside, countLine, valueBoxes, exportRows, round2, dateOf, PRIVATE, COLUMNS, UNITS,
     PRECISION, toKm, fromKm, KM_PER_MILE, inventoryOf, sizeClass, windowOf, inWindow, isPast, closedDayNotKnown, quarantineOf, stillQuarantined, groups,
@@ -1874,6 +2519,10 @@
     zonesGeoJson, DRAW, areaM2, areaOf, areaText, lengthText, sidesMeet, crossesAt, isSimple, canClose, drawLabel,
     rectangleCorners, rectangleSize, rectangleLabel, KM_LAT, squareCorners, squareLabel, CIRCLE_SIDES, circleCorners,
     circleLabel, readSize, drawnZone, cornersOf,
-    editedZone, shapeText, drawnName, zoneName, SHOWS, zoneSet, showOf, showAfter, zonesNamed, drawnParams, cviEnds, cviSpeciesIn, cviRows, CVI_ENDS, cviEndOf, flockKinds, animalTotals, animalsText, OUTSIDE_WA, NEAR_KM, countyOf, countyRows, positiveRows, CELL_KM,
+    editedZone, shapeText, drawnName, zoneName, SHOWS, zoneSet, showOf, showAfter, zonesNamed, drawnParams, cviEnds, cviSpeciesIn, cviRows, CVI_ENDS, cviEndOf, MATCH_KM, addressKey, knownPremises, possiblySame,
+    premisesMovements, pickLabel, pickChoices, pickedSet, pickedSites, pickedLine, mergedRows, SCREEN_ONLY, screenPremises, foldHeader, byPositiveFolds, CVI_SCREEN_ONLY, cviExportHeader,
+    overlapping, SHADE_STEPS, SHADE_COLORS,
+    shadeStep, countyShades, flockKinds, animalTotals, animalsText, OUTSIDE_WA, NEAR_KM, countyOf, PLACES, stateOf, placeOf, isWashington,
+    countyCounted, unknownStateLine, countyCheckLine, stateCheckLine, byPlace, countyRows, positiveRows, CELL_KM,
     PLANE_LAT, TRACT_CELLS, peopleInside, reachesPastWashington, roughly, overviewBoxes, overviewBars, countyTable };
 })(typeof window !== 'undefined' ? window : globalThis);

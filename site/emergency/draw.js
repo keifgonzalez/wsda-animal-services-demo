@@ -1,4 +1,4 @@
-/* Emergency Response, 2.6, "Draw a zone": drawing a zone on the live map, and editing a drawn zone's corners. The rules (the crossing check, the live label, the set shapes'
+/* Emergency Response, "Draw a zone": drawing a zone on the live map, and editing a drawn zone's corners. The rules (the crossing check, the live label, the set shapes'
  * corners and sizes) are rules.js's; this file holds the map's events, the sketch (map.js setSketch, the em_draw
  * layers), the label beside the pointer, the badge and the keys. The page (app.js) holds the zones, the fold and the
  * list.

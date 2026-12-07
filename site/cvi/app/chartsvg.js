@@ -1,4 +1,4 @@
-/* Drawing the CVI page's charts (S7): each chart from charts.js as SVG markup, and the same drawing as a PNG at
+/* Drawing the CVI page's charts: each chart from charts.js as SVG markup, and the same drawing as a PNG at
  * CVI's export sizes. Structural parity with CVI's ggplot2 charts: the same bars, order, labels,
  * colors, titles and messages; sizes follow ggplot2's theme_minimal in points (12 pt text on the page, 14 pt in an
  * export PNG, as CVI's), turned into pixels at 96 dpi on the page (Shiny's renderPlot) and 150 dpi in a PNG (CVI's
@@ -8,8 +8,8 @@
  * Five chart forms: bars, bars by direction, bars in two panels (top premises), lines, change bars, and the
  * heatmap (export and Preview Charts only). svg() is pure (a string; Node tests use it); png() needs a browser.
  * On the page every mark carries its exact value (data-hover, read by the page's hover box, and aria-label for
- * screen readers); marks a click filters by are keyboard buttons (data-pick; MC chart filters), and on the WA State map
- * a county's button is S7's click-to-spotlight (data-spot). */
+ * screen readers); marks a click filters by are keyboard buttons (data-pick; chart filters), and on the WA State map
+ * a county's button is the click-to-spotlight (data-spot). */
 (function (root) {
   'use strict';
   const C = () => root.CVIWA.charts;
@@ -145,7 +145,7 @@
   const screenHeight = chart => (chart.id === 'top_premises' ? 560 : 320);
   // CVI's export sizes at 150 dpi: 8 x 5 inches; top premises 8 x 7 (CVI's top_farms.png); the heatmaps
   // max(8, 1.6 n + 3) inches wide for n periods, the over-time chart max(8, 1.4 n + 3) (CVI's time charts). Like
-  // CVI's device, a fraction of a pixel is dropped. dpi: 150 unless given (S9's High resolution: 300).
+  // CVI's device, a fraction of a pixel is dropped. dpi: 150 unless given (High resolution: 300).
   function exportSize(chart, dpi) {
     const d = dpi || EXPORT_DPI;
     let wIn = 8, hIn = 5;
@@ -223,9 +223,9 @@
     const widest = Math.max(0, ...ax.labels.map(l => textWidth(l, px)));
     return spacing > 0 && widest + px * 0.6 > spacing ? 2 : 1;
   }
-  // A mark a click filters by (MC chart filters): a keyboard button around its bars and label, or around a period's
+  // A mark a click filters by (chart filters): a keyboard button around its bars and label, or around a period's
   // points. opts.pickOf(chart, mark) gives { id, on, click, spot } or null when the mark cannot be clicked; spot is
-  // the Spotlight Counties value of a county on the WA State map (S7's click-to-spotlight, class chart-spot).
+  // the Spotlight Counties value of a county on the WA State map (the click-to-spotlight, class chart-spot).
   function pickOpen(g, opts, chart, mark, hover) {
     const p = opts.interactive && opts.pickOf ? opts.pickOf(chart, mark) : null;
     if (!p) return null;
@@ -236,7 +236,7 @@
     return p;
   }
   // While values of the chart's own kind are picked, its other marks are drawn faint (as the map dims them), on the
-  // page and in an exported picture (MC: exports show the charts as on screen). opts.fade(chart):
+  // page and in an exported picture (exports show the charts as on screen). opts.fade(chart):
   // whether the chart's own kind has picks.
   function faded(opts, chart, mark) {
     if (!opts.pickOf || !opts.fade || !opts.fade(chart)) return false;
@@ -385,7 +385,7 @@
     const radius = g.px(chart.pointsOnly ? 3.4 : 2.3);
     const column = plotW / (n + 0.2);
     const pickAt = chart.periods.map(p => (opts.interactive && opts.pickOf ? opts.pickOf(chart, p) : null));
-    // Why the points cannot be clicked (MC: while browsing or comparing), shown under their hover text.
+    // Why the points cannot be clicked (while browsing or comparing), shown under their hover text.
     const hint = opts.interactive && opts.noPick ? opts.noPick(chart) : null;
     chart.series.forEach(s => s.values.forEach((v, i) => {
       g.add('<circle' + g.attrs(Object.assign({ cx: X(i), cy: Y(v), r: radius, fill: s.color,

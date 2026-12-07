@@ -1,4 +1,4 @@
-/* Emergency Response, the Report view (2.9, E2): the update as it prints, letter-size pages made from the whole
+/* Emergency Response, the Report view: the update as it prints, letter-size pages made from the whole
  * positives file on the report's date (every row and every kind, whatever the "Animals" ticks and the time views),
  * counted by report.js and worded from the type's report words (types/hpai.js). The pages are the look agreed for the
  * update: the status banner and six tiles, the map of soft dots beside the cases by county, the detections by month,
@@ -16,7 +16,7 @@
  *   report.js wording's, iconStyle ('filled' or 'outline', the cards' icons; Filled when left out), mapLook ('dots' or
  *   'counties', the map's look; soft dots when left out), note (a line under Washington's figures), messages (the key
  *   messages; the type's own when left out), page { note, hotline, online, alternate } (the title's line and the foot;
- *   the type's own when left out), draft (true: the DRAFT mark on every page) and page2 (2.9: page 2's typed
+ *   the type's own when left out), draft (true: the DRAFT mark on every page) and page2 (page 2's typed
  *   figures, USDA's pictures, the box and the lists, report-form.js's; no page 2 when left out). The icons are
  *   message-icons.js's.
  * fit(box) scales the pages to the box's width; title(type, date) the print window's title. draw's result also has
@@ -29,7 +29,7 @@
   const RP = root.WSDA.emergencyReport, MI = root.WSDA.emergencyMessageIcons;
   const BR = root.WSDA.brand && root.WSDA.brand.COLORS || {};
   // BLUE the commercial flocks, BG the backyard ones: a lighter blue-green than the brand's, so the two print apart on a
-  // black-and-white printer (2.9).
+  // black-and-white printer.
   const TEAL = BR.darkTeal || '#245566', BLUE = BR.darkBlue || '#1c5a83', BG = '#54b5c6', CRIMSON = '#ca3014', GRAY = '#999999';
   const FIRST_ROWS = 6, MORE_ROWS = 10;   // this year's detections on page 1; then ten rows a block, at the end
   const esc = t => String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -182,7 +182,7 @@
     '<div><b class="h">' + esc(headline) + '</b>' + body + '</div></div>';
   const h3 = (title, small) => '<h3>' + esc(title) + (small ? '<small>' + small + '</small>' : '') + '</h3>';
 
-  // ---- Page 2 (2.9): national, USDA's three maps as staff's pictures, Washington's wild birds,
+  // ---- Page 2: national, USDA's three maps as staff's pictures, Washington's wild birds,
   // testing with WADDL's lists and the "Report sick birds" box, the resources. A value is report-form.js's as it
   // prints, or null: "not filled", never last month's.
   const NF = '<span class="rp-nf">not filled</span>';
@@ -232,7 +232,7 @@
       '</b> HPAI PCR tests run for Washington since ' + esc(t.since) + '.</p><div class="rp-test"><div><div class="rp-cap">HPAI testing by category</div>' + bars + '</div>' +
       '<div class="rp-res waddl">' + p.testingLists.map(group).join('') + '</div><div class="rp-call">' + call + '</div></div>');
     out.push(h3('Resources') + '<div class="rp-res r3">' + p.resources.map(group).join('') + '</div>');
-    // Each block's part of the form (2.9.1, the steps' outline): the testing block's lists are typed with the wild birds.
+    // Each block's part of the form (the steps' outline): the testing block's lists are typed with the wild birds.
     const PARTS = ['nat', 'nat', 'wild', 'wild', 'boxes'];
     return out.map((html, i) => ({ html, start: html, p2: true, part: PARTS[i] }));
   }
@@ -244,6 +244,7 @@
       esc(w.banner.headline) + '</b><span>' + esc(w.banner.line) + '</span></div></div>';
     const tiles = '<div class="rp-tiles">' + w.tiles.map(tile).join('') + '</div><div class="rp-src">' + esc(w.source) +
       (w.also.length ? ' Also since ' + w.since + ': ' + esc(w.also.join(' · ')) + '.' : '') + '</div>' +
+      (w.outside ? '<div class="rp-src rp-outside">' + esc(w.outside) + '</div>' : '') +
       (note ? '<div class="rp-note-p"><b>Note:</b> ' + esc(note) + '</div>' : '');
     const rest = f.counties.filter(c => !c.washington);
     const max = Math.max(1, ...f.counties.map(c => c.cases));
@@ -288,7 +289,7 @@
     // Page 2 after the key messages; this year's detections past page 1's rows stay at the end, as page 1
     // says.
     const p2 = ch.page2 ? page2Blocks(ch.page2, (ch.page && ch.page.hotline) || rp.hotline) : [];
-    // The banner and Washington's figures carry the form's part they come from (2.9.1, the steps' outline).
+    // The banner and Washington's figures carry the form's part they come from (the steps' outline).
     const part = (html, key) => ({ html, start: html, part: key });
     return [[part(banner, 'status'), part(tiles, 'data'), part(mapRow, 'data'), chartRow, table].concat(rows, p2, more)];
   }

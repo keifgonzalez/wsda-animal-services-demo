@@ -1,4 +1,4 @@
-/* The CVI page's three preview dialogs (S7): Preview Map Data, Preview Stats and Preview Charts, as CVI's
+/* The CVI page's three preview dialogs: Preview Map Data, Preview Stats and Preview Charts, as CVI's
  * Export & Preview section shows them (mod_maps.R), with CVI's titles, footers and Close button. The contents come
  * from exports.js (the Map Data rows and the Stats text) and chartsvg.js (the chart PNGs an export writes).
  *
@@ -307,7 +307,7 @@
     cleanup = () => urls.forEach(u => root.URL.revokeObjectURL(u));
   }
 
-  // Preview Map (S9): the branded PNG (two in Compare), each with its file name, at the dialog's width.
+  // Preview Map: the branded PNG (two in Compare), each with its file name, at the dialog's width.
   function showMap(title, pictures, footer) {
     const box = el('div', 'chart-previews map-previews');
     const urls = [];

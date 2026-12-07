@@ -1,7 +1,7 @@
-/* Emergency Response, the Report view's form (2.9, E2): the parts of the update staff type or choose, beside the pages
+/* Emergency Response, the Report view's form: the parts of the update staff type or choose, beside the pages
  * (report-view.js draws them). The numbers from the loaded file are never fields: the form holds words and choices
  * only, and each part's heading says how it stands ("Matches the data", "Automatic", or an orange "Check").
- * Since 2.9.1 the form is guided steps: one part at a time, "Step n of 7" with Back and Next, numbered chips above
+ * The form is guided steps: one part at a time, "Step n of 7" with Back and Next, numbered chips above
  * with each part's state (any chip a jump), and the part of the pages being filled in outlined ("Filling in").
  *
  * The report text is one plain object, what "Save report text" keeps month to month:
@@ -17,7 +17,7 @@
  *   heading     the line under the title; hotline { ask, name, number }, online { label, url } and alternate, the
  *               foot of every page
  *   ready       "Ready to send": until it is ticked every page carries a DRAFT mark; a report text loaded is a draft
- *   p2          page 2 (2.9; null for a type without page 2 words): nat, wild and tests, the boxes typed from USDA and
+ *   p2          page 2 (null for a type without page 2 words): nat, wild and tests, the boxes typed from USDA and
  *               WADDL each month as words (FIELDS below), WADDL's sentence and categories, testingLists and resources
  *               (each list's links), call (the "Report sick birds" box's parts); USDA's three pictures are never in it
  *   past        page 2's figures of the latest reports saved ([{ date, values }], the latest first), to compare with
@@ -30,7 +30,7 @@
  *   choices(text, type, pics) -> what report-view.js draw takes as choices (pics: pictures(), for page 2's maps).
  *   checks(text, type, f, date, cards, pics) -> each fold's heading and warnings, pure (for the unit suite); a tag is
  *     { words, how ('ok', 'warn' or '') }:
- *       date { tag }; status { tag, statusWarn, milkWarn, dataLine, picked }; data { tag, auto, dataWarn (a row with no species but another animal's type) };
+ *       date { tag }; status { tag, statusWarn, milkWarn, dataLine, picked }; data { tag, auto, dataWarn (a row with no species but another animal's type, or a State not known) };
  *       messages { tag, warns (a list a message), lines (each message's lines on its card, null for one not printed),
  *         pairs (a hint for a card much longer than the one beside it), pages (where the messages print) };
  *       nat { tag } and wild { tag } (page 2's folds) with page2 (page2Checks'); boxes { tag, warns }; checking (the
@@ -71,7 +71,7 @@
       alternate: trim(rp.alternate), ready: false, p2: rp.page2 ? freshPage2(rp.page2) : null, past: [] };
   }
 
-  // ---- Page 2 (2.9): the figures typed from USDA and WADDL each month, the "Report sick birds" box, the lists ----
+  // ---- Page 2: the figures typed from USDA and WADDL each month, the "Report sick birds" box, the lists ----
   // Each typed box: where it goes in text.p2 (part and key), its label, its kind ('int' a whole number, 'num' a number,
   // 'date', 'url' an address, 'text' words), and what it is checked against: grows (a total that never goes down: lower
   // than last month's is a check), same (the source named when the same number two reports running is a check), within
@@ -493,7 +493,7 @@
   }
 
   // A row with no species whose type names another animal ("Commercial Dairy") is counted as the first kind (a flock
-  // in the update): named, so Species is filled in before the update is sent (2.9.1; the zones tool stops on it).
+  // in the update): named, so Species is filled in before the update is sent (the zones tool stops on it).
   function blankOtherWarn(f, type) {
     const b = f.blankOther || [];
     if (!b.length) return '';
@@ -529,11 +529,24 @@
     const auto = 'Filled in from the file, never typed: ' + many(fl.commercial, 'commercial flock', 'commercial flocks') + ', ' +
       many(fl.backyard, 'backyard flock', 'backyard flocks') + ', ' + f.birds.toLocaleString('en-US') + ' ' + type.kinds[0].label.toLowerCase() +
       ' affected, ' + many(f.countiesAffected, 'county', 'counties') + '; the cases by county; ' +
-      many(f.thisYear.length, 'detection', 'detections') + ' in ' + f.year + '; the map.';
+      many(f.thisYear.length, 'detection', 'detections') + ' in ' + f.year + '; the map.' +
+      // the cases outside Washington are not counted; page 1 names them under the source line.
+      (f.outside && f.outside.cases ? ' Not counted: ' + many(f.outside.cases, 'case', 'cases') + ' outside Washington, named under page 1\'s source line.' : '');
+    // a State the page does not know ("Wash.") is decided by its County or map point meanwhile; named to fix.
+    const stateWarn = f.unknownStates ? f.unknownStates.replace(' (check it)', '') + '. Each is counted by its County or map point meanwhile. ' +
+      'Write WA, Washington, or the state or province (such as OR or British Columbia) in the table, then load it again.' : '';
+    // a County not Washington's whose map point is in Washington (a misspelling, such as "Snohomosh") is
+    // counted outside; named to check.
+    const countyWarn = f.countyChecks ? f.countyChecks.replace(' (check it)', '') + '. Counted outside Washington meanwhile. ' +
+      'Fix the County\'s spelling, or write the State (such as OR) in the table, then load it again.' : '';
+    // a State outside Washington whose point is inside Washington ("WY" typed for "WA"?) is counted outside.
+    const outStateWarn = f.stateChecks ? f.stateChecks.replace(' (check it)', '') + '. Counted outside Washington meanwhile. ' +
+      'If it is a Washington case, write WA in its State, then load the table again.' : '';
+    const dataWarn = [blankOtherWarn(f, type), stateWarn, countyWarn, outStateWarn].filter(Boolean).join(' ');
     const out = {
       date: { tag: { words: when, how: '' } },
       status: { tag: statusTag, statusWarn, milkWarn, dataLine, picked },
-      data: { tag: (f.blankOther || []).length ? { words: 'Check', how: WARN } : { words: 'Automatic', how: OK }, auto, dataWarn: blankOtherWarn(f, type) },
+      data: { tag: dataWarn ? { words: 'Check', how: WARN } : { words: 'Automatic', how: OK }, auto, dataWarn },
       boxes: (() => {
         const warns = [];
         if (!trim(text.hotline.number)) warns.push('The hotline has no number: the foot prints without one.');
@@ -556,7 +569,7 @@
           : { words: text.messages.length ? many(text.messages.length, 'message', 'messages') : 'No messages', how: '' } });
       })()
     };
-    // Page 2's folds (2.9): each box checked, the counts in the heading.
+    // Page 2's folds: each box checked, the counts in the heading.
     if (text.p2) {
       out.page2 = page2Checks(text, date, pics);
       out.nat = { tag: out.page2.nat.tag };
@@ -587,7 +600,7 @@
 
   // ---- The key messages' list ----
   // Drawn again only when its shape changes (list.dirty) or for another report text (list.of), so a box being typed in
-  // keeps its place. Since 2.9.1 each message is a headline row, opened one at a time (list.open, the message's index,
+  // keeps its place. Each message is a headline row, opened one at a time (list.open, the message's index,
   // -1 for none) for its boxes. One icon list is open at a time (list.picking, the message's index); list.focus is the
   // control to give the focus back to after a drawing; list.removed the last message removed, for "Undo".
   const list = { of: null, dirty: true, open: -1, picking: -1, focus: null, removed: null };
@@ -741,7 +754,7 @@
     }));
   }
 
-  // ---- Page 2's folds on the page (2.9) ----
+  // ---- Page 2's folds on the page ----
   // National (USDA) and Wild birds and testing (WADDL) are made from FIELDS once for the type, and the box and the
   // resources lists go into "Boxes and resources". Each box has its line under it (data-why) for its check. The
   // categories and the link lists are drawn again only when their shape changes (p2list.dirty) or for another report
@@ -753,7 +766,7 @@
       (f.kind === 'date' ? ' placeholder="mm/dd/yyyy"' : f.kind === 'url' ? ' placeholder="https://..."' : '') +
       (f.kind === 'int' || f.kind === 'num' ? ' inputmode="decimal"' : '') + '><div class="why" data-why="' + f.part + '.' + f.key + '" role="status" hidden></div></div>';
   };
-  // A row of boxes, two across; National's numbers four across (2.9.1, in USDA's order: row4).
+  // A row of boxes, two across; National's numbers four across (in USDA's order: row4).
   const rowOf = (part, keys, labels, cls) => '<div class="' + (cls || 'row2') + '">' + keys.map(k => fieldHtml(FIELD[part + '.' + k], labels && labels[k])).join('') + '</div>';
   const fieldset = (legend, inner) => '<fieldset><legend>' + esc(legend) + '</legend>' + inner + '</fieldset>';
   function build(doc, type) {
@@ -813,7 +826,7 @@
     }
   }
 
-  // ---- USDA's three pictures (2.9): picked as a file, or a snip pasted on the slot ----
+  // ---- USDA's three pictures: picked as a file, or a snip pasted on the slot ----
   // Kept on the page only (never in the saved report text): pics[key] { url (a data: address, as the page's rules take
   // pictures), name, pasted, when }. A slot clicked waits for a paste (waiting, its key; its dashed edge); a paste with
   // no picture on the clipboard says so (notes[key]). Each slot is drawn again only when its picture changes.
@@ -851,7 +864,7 @@
       st.className = 'none' + (!note && wait && !has ? ' ready' : '');
       st.hidden = !st.textContent;
       paste.textContent = wait && has && !note ? 'Ready: press Ctrl+V to paste' : 'or click this box and paste a snip (Ctrl+V)';
-      // Hidden, the line keeps its room (2.9.1): a slot that stops waiting as another slot's button is pressed would
+      // Hidden, the line keeps its room: a slot that stops waiting as another slot's button is pressed would
       // otherwise move that button from under the mouse, and its click be lost.
       paste.style.visibility = wait && !has && !note ? 'hidden' : '';
     });
@@ -1034,6 +1047,8 @@
     $('rp-milk-stage').addEventListener('input', () => { get().milkOwn.stage = $('rp-milk-stage').value; changed(true); });
     $('rp-milk-text').addEventListener('input', () => { get().milkOwn.text = $('rp-milk-text').value; changed(true); });
     $('rp-suspected').addEventListener('change', () => { get().suspected = $('rp-suspected').checked; changed(false); });
+    // The Status step's link to the livestock card on another page: the page moves to the card.
+    $('rp-to-lv').addEventListener('click', () => toCard(doc));
     doc.querySelectorAll('input[name="rp-map"]').forEach(r => r.addEventListener('change', () => {
       get().mapLook = r.value;
       changed(false);
@@ -1055,7 +1070,7 @@
     doc.defaultView.addEventListener('resize', () => growAll(doc));   // a narrower box needs more lines
   }
 
-  // ---- The steps (2.9.1): the form one part at a time ----
+  // ---- The steps: the form one part at a time ----
   // Each part: its key in checks(), its fold and the chip's name. National and Wild birds are steps only for a type
   // with page 2 (checks() has them then).
   const STEPS = [['date', 'rp-f-date', 'Report date'], ['status', 'rp-f-status', 'Status'], ['data', 'rp-f-data', 'From the data'],
@@ -1101,6 +1116,10 @@
     $('rp-step-of').textContent = 'Step ' + (i + 1) + ' of ' + list.length;
     const sheets = doc.querySelector('#rp-preview .rp-sheets'), parts = sheets ? [...sheets.querySelectorAll(ON_PAGES[step.at])] : [];
     parts.forEach((el, n) => el.classList.add('rp-here', ...(n ? [] : ['first'])));
+    // The livestock card, when it is outlined on a page other than the first, gets a link in the step naming its page.
+    const card = sheets && sheets.querySelector(CARD), page = card && [...sheets.querySelectorAll('.rp-page')].indexOf(card.closest('.rp-page'));
+    $('rp-to-lv').hidden = !(step.at === 'status' && page > 0);
+    if (page > 0) $('rp-to-lv-w').textContent = 'Livestock card, page ' + (page + 1);
     // National's step widens the form (its boxes four across); the pages are fitted again to the room left.
     const layout = doc.querySelector('#view-report .rp-layout'), wide = step.at === 'nat', RV = root.WSDA.emergencyReportView;
     if (layout && layout.classList.contains('rp-wide') !== wide) {
@@ -1108,6 +1127,14 @@
       if (RV) RV.fit(doc.getElementById('rp-preview'));
     }
     return parts[0] || null;
+  }
+
+  // The livestock card on the pages, and the link to it: the page is scrolled so the card's top is just below the
+  // window's top, as a step's part is (go).
+  const CARD = '.rp-card[data-m="lv"]';
+  function toCard(doc) {
+    const card = doc.querySelector('#rp-preview ' + CARD), win = doc.defaultView;
+    if (card) win.scrollTo(0, Math.max(0, win.scrollY + card.getBoundingClientRect().top - 40));
   }
 
   // Another step: the form shown from its top; beside the pages (the form kept in view as the page scrolls) the pages

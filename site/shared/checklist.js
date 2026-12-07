@@ -1,4 +1,4 @@
-/* Data checklist panel and feature gating (F1). Shows, for one profile, which datasets were found in the user's
+/* Data checklist panel and feature gating. Shows, for one profile, which datasets were found in the user's
  * files, which are missing, which file feeds which dataset, and which features that switches on or off, with a
  * plain reason for everything that is off or not used. Two choices are made in the panel and recognition is run
  * again (recognize.js, header rows only):
@@ -29,7 +29,7 @@
  *   onUpdate(state) is called whenever the panel has been redrawn (new load, pick, choice or clear; the
  *   landing page's next step follows the checklist).
  *   checkFor(other) -> Promise<{ profile, result, features, version } | null>: what the same files give for another
- *   dashboard (AB: the landing page's readiness on every card), recognized exactly as switching to it would
+ *   dashboard (the landing page's readiness on every card), recognized exactly as switching to it would
  *   (setProfile with reuseShared: the user's picks and the bundle's shared mappings), without changing the panel.
  *   null while the files are being checked, or when a newer load, pick or choice has come in since.
  * applyGates(scope, features): grays every element marked data-feature="<id>" whose feature is off: its controls

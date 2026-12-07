@@ -1,24 +1,27 @@
 # Provenance — site (the landing page, CVI Traceability, Infrastructure and Emergency Response dashboards)
 
 Everything the pages load is in this folder (`site/`). Nothing is fetched at run time, except map tiles from an opt-in
-tile basemap on the CVI and Infrastructure maps (S3, below) and an opt-in tile background for a branded PNG (S9,
-below), each only after the user chooses one. Paths below are relative to `site/`.
+tile basemap on the CVI and Infrastructure maps (see Tile basemaps, below) and an opt-in tile background for a branded PNG (see
+Branded PNG tile backgrounds, below), each only after the user chooses one. Paths below are relative to `site/`.
 
-## MapLibre GL JS 5.22.0 (`vendor/maplibre-gl/`)
+## MapLibre GL JS 5.24.1 (`vendor/maplibre-gl/`)
 
 | File | SHA-256 |
 |---|---|
-| `maplibre-gl.js` | `2e3fc89bc9bbbe9fedc6f4bebbdfca31114474b7641db3064324a89a1dfaffc9` |
-| `maplibre-gl.css` | `761a1130f0960ea369d917ec843f7d1af5ca1dcf27701aef1d9d59821b3bab25` |
+| `maplibre-gl.js` | `a9c9e2aa36d4d5b63b131f27c1272f1a28883eeecc0eddd1e0dbfae4033bc7c9` |
+| `maplibre-gl.css` | `ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732` |
 | `LICENSE.txt` | `ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2` |
 
 - License: BSD 3-Clause, MapLibre contributors (`LICENSE.txt`, kept with the files).
-- Upstream: <https://github.com/maplibre/maplibre-gl-js/releases/tag/v5.22.0> (also published on npm as
-  `maplibre-gl@5.22.0`).
-- Obtained 2026-09-30 by copying the unmodified files that the R package `mapgl` 0.4.6 ships
-  (`htmlwidgets/lib/maplibre-gl/`; its `maplibregl.yaml` declares version 5.22.0). That is the same engine CVI's
-  live Maps tab uses. No package manager or network download was used. To verify against upstream, compare the
-  hashes above with the npm tarball's `dist/` files.
+- Upstream: <https://github.com/maplibre/maplibre-gl-js/releases/tag/v5.24.1>, published on npm as
+  `maplibre-gl@5.24.1`.
+- Obtained 2026-12-03: the three files copied unmodified from the npm package's `dist/` folder
+  (<https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-5.24.1.tgz>), the package checked first against the
+  registry's published SHA-512 (`sha512-HyiYBwtsbk3L1n1EPLJHWqdoyMiF80n7tEYXFZyu2m1TjvaNx6KMLiFeDdmszt1/mq2zvsR1TJuX/NMu5BonXQ==`).
+  Nothing installed; no package manager used.
+- Why this version: it fixes CVE-2026-85061 (GitHub advisory GHSA-jrc7-96c5-q579, a flaw in the library's text
+  sanitizer affecting versions before 5.24.1), the same major version as the 5.22.0 it replaces (copied 2026-09-30
+  from the R package `mapgl` 0.4.6, the engine CVI's live Maps tab uses).
 
 ## WA county geometry (`geo/wa-counties.js`)
 
@@ -37,7 +40,7 @@ below), each only after the user chooses one. Paths below are relative to `site/
 - The archive used on 2026-09-30 was a copy kept outside this repository (its SHA-256 matches the one above); it is
   not committed here (`*.zip` is ignored).
 
-## Neighboring regions (`geo/regions/`, NR; loaded only when a region's switch is turned on)
+## Neighboring regions (`geo/regions/`; loaded only when a region's switch is turned on)
 
 - Idaho (`id.js`, 44 counties) and Oregon (`or.js`, 36 counties): the same Census file and SHA-256 as Washington's
   above (downloaded again on 2026-10-07 from the same address; the hash matched), `STATEFP` 16 and 41. Public domain;
@@ -66,27 +69,27 @@ below), each only after the user chooses one. Paths below are relative to `site/
   with repeated points dropped, so shared borders stay shared; the outline is the union of the rounded counties; label
   points as Washington's, or a point on the surface when the centroid falls outside; keys and official IDs; stops on a
   count, key, validity or extent check). Sizes (2026-10-07): `bc.js` 1,718 KB, `id.js` 485 KB, `or.js` 340 KB (budget
-  2 MB each). `tests/oracle/nr_regions_check.R` compares them with the source: names and IDs equal, each county's area
+  2 MB each). A check script in WSDA's development repository compares them with the source: names and IDs equal, each county's area
   within 0.010% (Idaho, Oregon) and 0.551% (BC) of the source's, labels inside, a rebuild byte-identical. Known
   limitations: along the 49th parallel and in the straits the Census and Statistics Canada lines come from different
   agencies and BC's are simplified to about 150 m, so they can be apart by up to that when zoomed in. Washington's
   borders with Idaho and Oregon come from the same Census file but `wa-counties.js` keeps 5 decimals and the region files
   4, so they can be up to about 7 m apart: invisible on the map, but a point within meters of
-  such a border may fall in both or neither file (for the cross-border data slice).
+  such a border may fall in both or neither file (for cross-border data).
 
-## Bootstrap Icons (`cvi/app/icons.js`, S2a, S2b, S4 and S5)
+## Bootstrap Icons (`cvi/app/icons.js`)
 
 - Seven icons as inline SVG: `stack`, `file-earmark-medical`, `geo-alt`, `tags` (value boxes), `info-circle` (the boxes'
   alert), `arrow-counterclockwise` (Reset All), `camera` (screenshot button). Copied unchanged (line breaks removed)
   from the output of `bsicons::bs_icon()` in the R package bsicons 0.1.2, which CVI uses for the same boxes and button;
-  the S2 unit tests check the four box icons and the alert icon against the SVG CVI's module renders.
-- S2b, eleven more, made the same way (`bsicons::bs_icon()`, bsicons 0.1.2, 2026-10-06): `calendar3`, `calendar-event`,
+  unit tests check the four box icons and the alert icon against the SVG CVI's module renders.
+- Eleven more, made the same way (`bsicons::bs_icon()`, bsicons 0.1.2, 2026-10-06): `calendar3`, `calendar-event`,
   `clock-history`, `layout-split`, `arrow-left-circle`, `arrow-right-circle`, `arrow-up-short`, `layers`,
   `speedometer2` (the Period block, as CVI's) and `play-fill`, `pause-fill` (the Play button; Shiny draws its own).
-- Later, one more, made the same way (2026-10-06): `house` (the fit button on each map; not in CVI).
-- S4, two more, made the same way (2026-10-07): `map` and `globe-americas` (the Map View buttons, the Flow sections'
+- One more, made the same way (2026-10-06): `house` (the fit button on each map; not in CVI).
+- Two more, made the same way (2026-10-07): `map` and `globe-americas` (the Map View buttons, the Flow sections'
   headings and its States box, as CVI's).
-- S5, two more, made the same way (2026-10-08; the stored `map` and `house` checked identical to that
+- Two more, made the same way (2026-10-08; the stored `map` and `house` checked identical to that
   output first): `bullseye` (the County Focus button and its sections' headings) and `buildings` (its Premises box), as
   CVI's.
 - For the shared look, twelve more, made the same way (`bsicons::bs_icon()`, bsicons 0.1.2, 2026-10-15; nothing installed):
@@ -100,7 +103,7 @@ below), each only after the user chooses one. Paths below are relative to `site/
   "The Bootstrap Authors". It is identical to upstream's `LICENSE` (twbs/icons, compared on 2026-10-17).
 - No icon font and nothing fetched.
 
-## Tile basemaps (S3; opt-in, fetched only when chosen; `cvi/app/basemaps.js`)
+## Tile basemaps (opt-in, fetched only when chosen; `cvi/app/basemaps.js`)
 
 Nothing of these providers is stored in the repository: the page fetches their style, tiles, sprites and fonts at run
 time when the user picks the basemap (the page's CSP `connect-src` lists only these hosts). No API keys. Terms as checked
@@ -117,7 +120,7 @@ on 2026-10-06; live check on 2026-10-07.
 
 Live check: every provider answers with CORS headers (`Access-Control-Allow-Origin: *`;
 WSDOT echoes the page's origin, also `null` from `file://`), so every basemap's tiles can be drawn into the screenshot;
-all 23 drew in headless Chrome on a Mac (arm64) with only their own hosts asked, and their screenshots were made. Zoom
+all 23 drew in Chrome with only their own hosts asked, and their screenshots were made. Zoom
 ranges found (Seattle and Spokane tiles): USGS Topo, Imagery, Imagery + Topo to 16 (404 from 17); USGS Shaded Relief
 to 8 (404 at 9–11, service limit about zoom 7), so `maxZoom` 8; USGS Hydro to 12 (404 at 13–14), so `maxZoom` 12;
 WSDOT 7–17 (404 below and above), so `minZoom` 7, `maxZoom` 17; OpenTopoMap to 17 (beyond: a small image without CORS
@@ -138,7 +141,7 @@ basemap is offered. A copy for a host not covered by CARTO's and Esri's terms se
 marked `publish: false` (CARTO, Esri) are left out of the list, the picker and the allowed hosts; the three Esri tile
 backgrounds of the branded PNGs (next section, `publish: false` in `shared/tiles.js`) are left out of the CVI, Premise
 Lookup and Infrastructure pickers by the same switch. Both dashboards' CSP `connect-src` (`cvi/index.html` and
-`infrastructure/index.html`) list only the hosts the copy offers; the S3 unit tests compare both pages' CSPs with the
+`infrastructure/index.html`) list only the hosts the copy offers; the unit tests compare both pages' CSPs with the
 list. How such a copy is made is in `docs/DEVELOPER_GUIDE.md` ("A public copy").
 
 **Trust boundary:** what a provider sends is data the page does not control. Its style decides
@@ -148,7 +151,7 @@ TileJSON, which MapLibre puts into the attribution control as HTML; the page's C
 loading images, fonts, frames or forms (links and inline styles remain possible). The screenshot uses the credit's
 text only.
 
-## Branded PNG tile backgrounds (`shared/tiles.js`, S9; fetched only when picked for an export)
+## Branded PNG tile backgrounds (`shared/tiles.js`; fetched only when picked for an export)
 
 The branded PNGs (the CVI page's three maps, Premise Lookup's map and the Infrastructure dashboard's map) offer CVI's
 three tile backgrounds besides Default: Satellite (`World_Imagery`), Shaded Relief (`World_Shaded_Relief`) and
@@ -161,13 +164,13 @@ redirect followed, no credentials, no referrer.
 - Terms: the same as the Esri basemaps above: **cleared** for WSDA's pages, and left out of a copy made with
   `publicCopy` true by the same switch as the Esri basemaps; see "Copies for other hosts" above.
 
-## National Flow state outlines and centers (`geo/us-states.js`, `geo/state-centers.js`, S4)
+## National Flow state outlines and centers (`geo/us-states.js`, `geo/state-centers.js`)
 
 - Outlines (`us-states.js`, 49: the 48 contiguous states and DC, the set CVI draws): the same Census file and SHA-256 as
   Washington's above, every county outside Alaska, Hawaii and the territories (`STATEFP` not 02, 15, 60, 66, 69, 72, 78;
   3,109 counties), counties rounded to 4 decimals and unioned per state, islands under 2 km2 left out (a state keeps
   at least its largest polygon), the states' shared borders simplified once at 0.005 degrees (about 500 m; both sides
-  identical, as BC's in NR), coordinates rounded to 3 decimals. Public domain; the page's "Boundaries: U.S. Census
+  identical, as BC's in the neighboring regions), coordinates rounded to 3 decimals. Public domain; the page's "Boundaries: U.S. Census
   Bureau" credit covers them. 247 polygons, 21,955 vertices, **371 KB** (budget 1 MB; measured on 2026-10-07: 623 KB at
   0.0025 degrees, 212 KB at 0.01). Every state's area within 0.74% of its full-detail outline. CVI draws the `maps`
   package's state outlines (GPL-2, from an older Census tape); these are a deliberate geometry difference,
@@ -184,7 +187,7 @@ redirect followed, no credentials, no referrer.
   own state: the drawn outline, Alaska's and Hawaii's against their own Census counties, Hawaii's inside the convex hull
   of its main islands east of 161 degrees west and at most 50 km from land). Built 2026-10-07 with R 4.4.3, sf 1.1.0,
   GEOS 3.13.0, GDAL 3.8.5, PROJ 9.5.1 (printed by the script; a byte-identical rebuild is expected with the same
-  versions). `tests/oracle/s4_states_check.R` compares both files with their sources: codes, names, FIPS; areas within
+  versions). A check script in WSDA's development repository compares both files with their sources: codes, names, FIPS; areas within
   1% in an equal-area projection after densifying; overlaps (areas sum to the union's within 1e-9); gaps (every vertex
   on the edge of the union of the outlines within 0.002 degrees of the edge of the full-detail counties' union, so a gap
   or sliver between neighbors fails); centers identical to CVI's file and inside their states; a rebuild byte-identical.
@@ -213,30 +216,28 @@ used). Windows icon file, 15,086
 bytes, three images (16, 32 and 48 px, 32 bits per pixel), SHA-256
 `431f7371f542d0474b2005c8d5c9ac42f351c54d28ee5f8f6a2bd8765bdbd67f`; copied byte for byte as base64 into
 `shared/brand.js` (`WSDA.brand.FAVICON`), which gives it to each page's `<link rel="icon">` (it holds `data:,` until
-then, so the browser never asks the network for an icon). `tests/node/run_ui_unit_tests.js` checks the bytes against
+then, so the browser never asks the network for an icon). WSDA's unit tests check the bytes against
 that SHA-256. Its use follows the WSDA logo's (below): it is approved for WSDA's pages, a public demo copy
 included. The same file, byte for byte, is `shared/wsda.ico`: the icon of the Windows shortcut that opens the pages
 from a shared folder (a shortcut needs a real `.ico` file; the unit test checks the two are identical).
 
-## WSDA logo (`shared/brand.js`, S9)
+## WSDA logo (`shared/brand.js`)
 
 The WSDA symbol-only logo, CVI's own file `shiny/www/img/wsda_logo.png` (1760 x 724 pixels, RGBA, 63,152 bytes,
-SHA-256 `1bdff086b0bc3aab9b0adb3135714ffc08d10e028e77940cb82f810cec2d9b72`, CVI HEAD `daf1a1f`), copied byte for
+SHA-256 `1bdff086b0bc3aab9b0adb3135714ffc08d10e028e77940cb82f810cec2d9b72`), copied byte for
 byte as base64 into `shared/brand.js` (the page's Content Security Policy allows pictures only as `data:` or `blob:`
-addresses). `tests/node/run_s9_unit_tests.js` checks the decoded bytes against that SHA-256 and, when the CVI
-checkout is present, against CVI's file. Used in the header of the branded map PNGs, as CVI's branded exports use it,
+addresses). WSDA's unit tests check the decoded bytes against that SHA-256 and against CVI's file. Used in the header of the branded map PNGs, as CVI's branded exports use it,
 and, as part of the shared look, at the left of every page's banner, as CVI's app shows it (32 px high; the page's
 `<img data-wsda-logo>` gets the same `data:` picture from `shared/brand.js`, so the site keeps one copy).
 The WSDA brand guide (AGR Publication No. 140-608) governs its use; brand use is approved, including in a public
-demo copy (2026-10-07). The brand colors in the same file are the
+demo copy. The brand colors in the same file are the
 guide's values.
 
 ## Open Sans (`shared/fonts/`, the shared look)
 
-- `shared/fonts/OpenSans-Variable-latin.woff2`: CVI's own file `shiny/www/fonts/OpenSans-Variable-latin.woff2` (CVI
-  HEAD `daf1a1f`), copied byte for byte on 2026-10-15; 48,320 bytes, SHA-256
-  `d8e4fe0452aa2076429a9bb5d8757d00a994dd95986cf950e9a1a371b9a072a0` (`tests/node/run_ui_unit_tests.js` checks it, and
-  CVI's file when the checkout is present). The variable Open Sans 3.003, Latin subset, weights 300 to 800; its name
+- `shared/fonts/OpenSans-Variable-latin.woff2`: CVI's own file `shiny/www/fonts/OpenSans-Variable-latin.woff2`, copied byte for byte on 2026-10-15; 48,320 bytes, SHA-256
+  `d8e4fe0452aa2076429a9bb5d8757d00a994dd95986cf950e9a1a371b9a072a0` (WSDA's unit tests check it against
+  CVI's file). The variable Open Sans 3.003, Latin subset, weights 300 to 800; its name
   records: "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)", license
   <http://scripts.sil.org/OFL>.
 - License: SIL Open Font License 1.1, which allows bundling the font with software when the copyright notice and the
@@ -245,7 +246,7 @@ guide's values.
 - Loaded by `shared/brand.css` (`@font-face`) from the site itself; each page's policy allows fonts from the site's own
   files only (`font-src 'self' file:`). Nothing is fetched from the network.
 
-## County Focus Streets background (`geo/streets-wa.js`, S9; loaded only when "Streets (vector)" is picked; also Emergency Response's map picture from version 2.4)
+## County Focus Streets background (`geo/streets-wa.js`; loaded only when "Streets (vector)" is picked; also Emergency Response's map picture)
 
 - Source: CVI's own `reference/tiger_wa/` files, read by `build/derive_streets.R`, which CVI's branded County Focus PNG draws its Streets background from. As CVI's comments
   name them: U.S. Census Bureau TIGER/Line primary and secondary roads and places (`primary_wa.rds`
@@ -313,15 +314,15 @@ are ColorBrewer's, above), the Infrastructure dashboard (`infrastructure/`), the
 (`emergency/`), the shared code (`shared/*.js`,
 `shared/brand.css`), the build scripts (`build/*.R`) and `geo/regions/index.js`, and the tests, are new WSDA work
 product (internal, not licensed for reuse, per the repository README). No source code of CVI or of the Partner Data
-Viewer (another internal WSDA tool) was copied; the CVI files copied are the state centers above (S4), the WSDA logo
-(S9) and the Open Sans font file (for the shared look). The behavior is ported from CVI's R code and checked against
+Viewer (another internal WSDA tool) was copied; the CVI files copied are the state centers above, the WSDA logo
+and the Open Sans font file (for the shared look). The behavior is ported from CVI's R code and checked against
 CVI's functions run unmodified.
 
-Copies within the platform: County Focus's legend below 768 px (`cvi/index.html`, version 2.2) follows the Emergency
+Copies within the platform: County Focus's legend below 768 px (`cvi/index.html`) follows the Emergency
 Response page's narrow legend (`emergency/index.html`): under the map, open, in columns.
 
 
-**Infrastructure dashboard (S6):** it uses the same MapLibre files, map adapter, basemap list and
+**Infrastructure dashboard:** it uses the same MapLibre files, map adapter, basemap list and
 request gate, neighboring-region files and credits as the CVI page; no other provider, host, font or data file. Its
 footer carries the Statistics Canada adaptation and non-endorsement statements and the Open Government Licence –
 Canada statement for the British Columbia regions. Facility files stay in the browser's memory.
@@ -331,19 +332,19 @@ neighboring-region and population files and credits as the Infrastructure page; 
 data file. The types' reference pages (HPAI: USDA APHIS and CDC; New World screwworm: USDA APHIS and
 Screwworm.gov) are links only: nothing is fetched from them, and a click opens them in a new tab. The map picture
 (PNG) uses the shared branded page and the same tile backgrounds as the Infrastructure page's PNG (Default needs no
-network), and from version 2.4 County Focus's Streets background (`geo/streets-wa.js`, the same file, loaded when
+network), and County Focus's Streets background (`geo/streets-wa.js`, the same file, loaded when
 first picked; no network) and CVI's preview window (`cvi/app/previews.js`, loaded unchanged, its CSS copied into
 the page); the CVI premises it draws are the loaded CVI master's own matched rows, and `zones.geojson` is written on
-the page from the zones drawn. The synthetic screwworm outbreak in `test-tables/` (its positives and its dispersal
-areas) is made up by `tests/synthetic/make_em_fixtures.js`; it is not an APHIS area. Its rule for locations too coarse for zone results follows RAD_Animal_Diseases'
-`premises_zone_eligible()` (another internal WSDA project); no code was copied, and the tests compare the page with
-that function run unmodified. Its HPAI layer keys are those of the facility layer list CVI keeps
-(`facility_overlays_manifest.csv`); only the key names were taken. From version 2.5 the time views' two icons are in
+the page from the zones drawn. The synthetic screwworm outbreak used in WSDA's tests (its positives and its dispersal
+areas) is made up; it is not an APHIS area. Its rule for locations too coarse for zone results follows the rule of another
+internal WSDA application for which premises locations are exact enough for zones; no code was copied, and WSDA's
+tests compare the page with that rule run unmodified. Its HPAI layer keys are those of the facility layer list CVI keeps
+(`facility_overlays_manifest.csv`); only the key names were taken. The time views' two icons are in
 Emergency's own file (`emergency/icons.js`): the pin is Bootstrap Icons' `geo-alt-fill` (MIT, the same path as in
 `cvi/app/icons.js`), and the span (two bars with an arrow between them) was drawn for this page on Bootstrap Icons'
-16-unit grid; it is not a Bootstrap icon. From version 2.9 the same file holds two more Bootstrap Icons, copied unchanged from
+16-unit grid; it is not a Bootstrap icon. The same file holds two more Bootstrap Icons, copied unchanged from
 `bsicons::bs_icon()` (bsicons 0.1.2, 2026-11-10; nothing installed): `file-earmark-text` and `printer` (the Report
-button and "Print / Save as PDF"). The Report's key-message icons (2.9) are in `emergency/message-icons.js`, in two
+button and "Print / Save as PDF"). The Report's key-message icons are in `emergency/message-icons.js`, in two
 styles, their path data copied unchanged from the published SVG files (downloaded 2026-11-10 and read as text by a
 script; nothing installed, nothing loaded at run time). Filled: OCHA Humanitarian Icons v2 (UN OCHA, CC0 1.0, public
 domain; <https://github.com/UN-OCHA/humanitarian-icons>, the main branch's `SVG/black` files; 18 icons), then Phosphor

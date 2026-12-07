@@ -1,6 +1,6 @@
 /* The Emergency page's charts, drawn as SVG markup by pure functions (the Node unit suite calls them). Two forms:
  * stacked columns over time ("Positives over time") and horizontal bars (the Overview's "Positives by county" and
- * "Sites inside the zones by layer", 2.3); E2's chart view is meant to add its forms here.
+ * "Sites inside the zones by layer"); the Report view's chart is meant to add its forms here.
  *
  * Copied from site/cvi/app/chartsvg.js, v2.0: esc, Arial's text widths (WIDTHS, textWidth) and ggplot2's axis
  * breaks (labeling::extended with its scores, and valueAxis's expanded range), unchanged so a fix there can be carried
@@ -13,7 +13,7 @@
  *       hollow), hatch (drawn as diagonal lines in its fill on white), opacity }] (bottom to top; also the key's
  *       order, which shows only the series counted somewhere),
  *     columns: [{ label ("Week of Oct 4, 2026"), tick ("Oct 4"), values: { key: count }, picked, click }],
- *     mark (2.5, optional): { kind: 'line', col, at } (the day's line over column col, at its share at, 0 to 1, of the
+ *     mark (optional): { kind: 'line', col, at } (the day's line over column col, at its share at, 0 to 1, of the
  *       column's width; a dot on its top) or { kind: 'band', from, to } (a light band over columns from to to, edged),
  *       both in WSDA blue }
  *   opts: { width, height } in pixels.
@@ -197,7 +197,7 @@
       out.push('<text' + attrs({ x: left - 4, y: y(b) + PX.axis * 0.35, 'font-size': PX.axis, fill: INK.axis,
         'text-anchor': 'end' }) + '>' + esc(ax.labels[i]) + '</text>');
     });
-    // The view's mark (2.5): a light band behind the range's columns, edged in WSDA blue.
+    // The view's mark: a light band behind the range's columns, edged in WSDA blue.
     const mk = chart.mark;
     if (mk && mk.kind === 'band' && mk.from >= 0 && mk.to >= mk.from) {
       const bx = left + mk.from * slot, bwid = (mk.to - mk.from + 1) * slot;
@@ -220,7 +220,7 @@
       }
     });
     out.push('<line' + attrs({ x1: left, x2: width - right, y1: bottom, y2: bottom, stroke: INK.axis, 'stroke-width': 1 }) + '/>');
-    // The day's line (2.5): in WSDA blue over the day's column, placed by the day's place in it, a dot on its top.
+    // The day's line: in WSDA blue over the day's column, placed by the day's place in it, a dot on its top.
     if (mk && mk.kind === 'line' && mk.col >= 0 && mk.col < n) {
       const lx = left + (mk.col + Math.min(1, Math.max(0, mk.at))) * slot;
       out.push('<line' + attrs({ class: 'chart-line', x1: lx, x2: lx, y1: top + 4, y2: bottom, stroke: INK.picked, 'stroke-width': 2 }) + '/>');

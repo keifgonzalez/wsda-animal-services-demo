@@ -238,7 +238,7 @@
   }
 
   // Top movement corridors (National Flow and County Focus): origin → destination pairs (states, or counties with
-  // "Non-WA"), the 12 largest, teal. On the WA State map while its movement view is on (MC), the same chart of the
+  // "Non-WA"), the 12 largest, teal. On the WA State map while its movement view is on, the same chart of the
   // movement between two WA counties (movement.js betweenRows), titled so.
   function corridors(rows, opts) {
     const m = opts.measure || 'animals', flow = opts.view === 'flow';
@@ -387,7 +387,7 @@
   // WA-to-WA movement merged (CVI's .chart_inputs), so a movement counts once. The charts by
   // direction (top places, over time, emerging vs cooling) use the rows as the map draws them, both copies, so a
   // WA-to-WA movement counts as Outbound at its origin and as Inbound at its destination, as on the map (CVI's own
-  // planned fix P1-12; a deliberate difference from CVI's current code, which merges them too).
+  // intended fix; a deliberate difference from CVI's current code, which merges them too).
   // forExport is the export's set, as CVI's export chooses: the heatmaps are added and the over-time chart kept only
   // with two or more periods, and a chart that would show only its gray message is left out.
   function build(id, input, opts) {
